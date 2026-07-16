@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dealer Transaction Tracker</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <h1>Dealer Tracker</h1>
+          <p>Give & Get Amount Tracker</p>
+        </div>
+        <nav>
+          <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+          <button class="nav-btn" data-view="customers">Customers</button>
+          <button class="nav-btn" data-view="transactions">Transactions</button>
+          <button class="nav-btn" data-view="reports">Reports</button>
+        </nav>
+        <div class="sidebar-footer">
+          <button id="themeToggle" class="ghost-btn">🌙 Dark Mode</button>
+          <button id="saveDataBtn" class="primary-btn">Save & Commit</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <h2 id="pageTitle">Dashboard</h2>
+            <p id="pageSubtitle">Overview of your business transactions</p>
+          </div>
+          <div id="statusBadge" class="status-badge">Ready</div>
+        </header>
+
+        <section id="dashboard" class="view active">
+          <div class="stats-grid">
+            <article class="card stat-card">
+              <h3>Total Customers</h3>
+              <p id="totalCustomers">0</p>
+            </article>
+            <article class="card stat-card">
+              <h3>Total Given</h3>
+              <p id="totalGiven">0</p>
+            </article>
+            <article class="card stat-card">
+              <h3>Total Received</h3>
+              <p id="totalReceived">0</p>
+            </article>
+            <article class="card stat-card">
+              <h3>Net Balance</h3>
+              <p id="netBalance">0</p>
+            </article>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <h3>Recent Transactions</h3>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="recentTransactionsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="customers" class="view">
+          <div class="card form-card">
+            <div class="section-header">
+              <h3>Add / Edit Customer</h3>
+            </div>
+            <form id="customerForm" class="stack-form">
+              <input type="hidden" id="customerId" />
+              <label>
+                Customer Name
+                <input type="text" id="customerName" required />
+              </label>
+              <label>
+                Mobile Number
+                <input type="text" id="customerMobile" />
+              </label>
+              <label>
+                Address
+                <input type="text" id="customerAddress" />
+              </label>
+              <label>
+                Notes
+                <textarea id="customerNotes"></textarea>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="primary-btn">Save Customer</button>
+                <button type="button" id="resetCustomerBtn" class="ghost-btn">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card list-card">
+            <div class="section-header">
+              <h3>Customers</h3>
+              <input type="search" id="customerSearch" placeholder="Search customer" />
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Mobile</th>
+                  <th>Address</th>
+                  <th>Balance</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customerTableBody"></tbody>
+            </table>
+            <div class="pagination" id="customerPagination"></div>
+          </div>
+        </section>
+
+        <section id="transactions" class="view">
+          <div class="card form-card">
+            <div class="section-header">
+              <h3>Add / Edit Transaction</h3>
+            </div>
+            <form id="transactionForm" class="stack-form">
+              <input type="hidden" id="transactionId" />
+              <label>
+                Customer
+                <select id="transactionCustomerId" required></select>
+              </label>
+              <label>
+                Transaction Date
+                <input type="date" id="transactionDate" required />
+              </label>
+              <label>
+                Type
+                <select id="transactionType" required>
+                  <option value="Give">Give</option>
+                  <option value="Got">Got</option>
+                </select>
+              </label>
+              <label>
+                Amount
+                <input type="number" id="transactionAmount" min="0" step="0.01" required />
+              </label>
+              <label>
+                Description
+                <textarea id="transactionDescription"></textarea>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="primary-btn">Save Transaction</button>
+                <button type="button" id="resetTransactionBtn" class="ghost-btn">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card list-card">
+            <div class="section-header">
+              <h3>Transaction History</h3>
+              <input type="search" id="transactionSearch" placeholder="Search" />
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Remarks</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactionTableBody"></tbody>
+            </table>
+            <div class="pagination" id="transactionPagination"></div>
+          </div>
+        </section>
+
+        <section id="reports" class="view">
+          <div class="card">
+            <div class="section-header">
+              <h3>Reports</h3>
+            </div>
+            <div class="report-grid">
+              <div class="report-box">
+                <h4>Daily Report</h4>
+                <button data-report="daily" class="primary-btn">Generate</button>
+              </div>
+              <div class="report-box">
+                <h4>Weekly Report</h4>
+                <button data-report="weekly" class="primary-btn">Generate</button>
+              </div>
+              <div class="report-box">
+                <h4>Monthly Report</h4>
+                <button data-report="monthly" class="primary-btn">Generate</button>
+              </div>
+              <div class="report-box">
+                <h4>Full Report</h4>
+                <button data-report="full" class="primary-btn">Generate</button>
+              </div>
+            </div>
+            <div class="form-actions" style="margin-top: 12px;">
+              <button data-export="csv" class="ghost-btn">Export CSV</button>
+              <button data-export="pdf" class="primary-btn">Print / Save PDF</button>
+            </div>
+            <div id="reportOutput" class="report-output"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
