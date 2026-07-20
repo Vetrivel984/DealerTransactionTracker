@@ -1,6 +1,6 @@
 import { addCustomer, updateCustomer, deleteCustomer, searchCustomers, getCustomerBalance } from './customer.js';
 import { addTransaction, updateTransaction, deleteTransaction, getTransactionSummary, filterTransactions } from './transaction.js';
-import { buildReport } from './report.js';
+import { buildReport, filterTransactionsByPeriod } from './report.js';
 import { loadFromStorage, saveToStorage, saveGitCommit } from './storage.js';
 import { downloadCsvReport, downloadTextReport } from './export.js';
 
@@ -10,6 +10,7 @@ let activeView = 'dashboard';
 let customerPage = 1;
 let transactionPage = 1;
 let currentReportText = '';
+let currentReportType = 'full';
 const customerPageSize = 10;
 const transactionPageSize = 10;
 
@@ -62,6 +63,7 @@ function bindEvents() {
   document.getElementById('themeToggle').addEventListener('click', toggleTheme);
   document.getElementById('saveDataBtn').addEventListener('click', saveAll);
   document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => generateReport(button.dataset.report)));
+  document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.download, button.dataset.report)));
   document.querySelectorAll('[data-export]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.export)));
 }
 
@@ -175,6 +177,11 @@ function handleCustomerSubmit(event) {
     return;
   }
 
+  if (payload.mobile && !/^\d{10}$/.test(payload.mobile)) {
+    showToast('Mobile number must be exactly 10 digits');
+    return;
+  }
+
   if (id) {
     customers = updateCustomer(customers, { id, ...payload });
   } else {
@@ -267,32 +274,37 @@ function resetTransactionForm() {
 }
 
 function generateReport(type) {
+  currentReportType = type;
   currentReportText = buildReport(transactions, customers, type);
   document.getElementById('reportOutput').textContent = currentReportText;
   showToast(`${type} report generated`);
 }
 
-function exportReport(format) {
-  if (!currentReportText) {
-    generateReport('full');
+function exportReport(format, type = currentReportType || 'full') {
+  const reportType = type || currentReportType || 'full';
+  if (!currentReportText || currentReportType !== reportType) {
+    generateReport(reportType);
   }
+
+  const reportName = `${reportType}-report`;
+  const reportTransactions = filterTransactionsByPeriod(transactions, reportType);
 
   if (format === 'csv') {
     const rows = [
       ['Date', 'Customer', 'Type', 'Amount', 'Description'],
-      ...transactions.map((tx) => {
+      ...reportTransactions.map((tx) => {
         const customer = customers.find((item) => item.id === tx.customerId);
         return [tx.date, customer?.name || 'Unknown', tx.type, tx.amount, tx.description];
       }),
     ];
-    downloadCsvReport(rows, 'dealer-report.csv');
-    showToast('CSV exported');
+    downloadCsvReport(rows, `${reportName}.csv`);
+    showToast(`${reportType} CSV exported`);
     return;
   }
 
-  downloadTextReport(currentReportText, 'dealer-report.txt');
+  downloadTextReport(currentReportText, `${reportName}.txt`);
   window.print();
-  showToast('Report prepared for PDF');
+  showToast(`${reportType} report prepared for PDF`);
 }
 
 async function saveAll() {

@@ -85,7 +85,7 @@
               </label>
               <label>
                 Mobile Number
-                <input type="text" id="customerMobile" />
+                <input type="tel" id="customerMobile" maxlength="10" inputmode="numeric" pattern="\d{10}" placeholder="10 digits" />
               </label>
               <label>
                 Address
@@ -191,24 +191,29 @@
               <div class="report-box">
                 <h4>Daily Report</h4>
                 <button data-report="daily" class="primary-btn">Generate</button>
+                <button data-report="daily" data-download="csv" class="ghost-btn">Download CSV</button>
+                <button data-report="daily" data-download="pdf" class="ghost-btn">Download TXT</button>
               </div>
               <div class="report-box">
                 <h4>Weekly Report</h4>
                 <button data-report="weekly" class="primary-btn">Generate</button>
+                <button data-report="weekly" data-download="csv" class="ghost-btn">Download CSV</button>
+                <button data-report="weekly" data-download="pdf" class="ghost-btn">Download TXT</button>
               </div>
               <div class="report-box">
                 <h4>Monthly Report</h4>
                 <button data-report="monthly" class="primary-btn">Generate</button>
+                <button data-report="monthly" data-download="csv" class="ghost-btn">Download CSV</button>
+                <button data-report="monthly" data-download="pdf" class="ghost-btn">Download TXT</button>
               </div>
               <div class="report-box">
                 <h4>Full Report</h4>
                 <button data-report="full" class="primary-btn">Generate</button>
+                <button data-report="full" data-download="csv" class="ghost-btn">Download CSV</button>
+                <button data-report="full" data-download="pdf" class="ghost-btn">Download TXT</button>
               </div>
             </div>
-            <div class="form-actions" style="margin-top: 12px;">
-              <button data-export="csv" class="ghost-btn">Export CSV</button>
-              <button data-export="pdf" class="primary-btn">Print / Save PDF</button>
-            </div>
+            <p style="margin-top: 8px; color: var(--muted);">Choose a report period and download that period directly.</p>
             <div id="reportOutput" class="report-output"></div>
           </div>
         </section>
