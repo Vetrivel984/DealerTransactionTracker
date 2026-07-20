@@ -11,6 +11,7 @@ let customerPage = 1;
 let transactionPage = 1;
 let currentReportText = '';
 let currentReportType = 'full';
+let currentReportDate = '';
 const customerPageSize = 10;
 const transactionPageSize = 10;
 
@@ -62,6 +63,9 @@ function bindEvents() {
   });
   document.getElementById('themeToggle').addEventListener('click', toggleTheme);
   document.getElementById('saveDataBtn').addEventListener('click', saveAll);
+  document.getElementById('dailyReportDate').addEventListener('change', (event) => {
+    currentReportDate = event.target.value;
+  });
   document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => generateReport(button.dataset.report)));
   document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.download, button.dataset.report)));
   document.querySelectorAll('[data-export]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.export)));
@@ -275,19 +279,21 @@ function resetTransactionForm() {
 
 function generateReport(type) {
   currentReportType = type;
-  currentReportText = buildReport(transactions, customers, type);
+  currentReportDate = type === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
+  currentReportText = buildReport(transactions, customers, type, currentReportDate);
   document.getElementById('reportOutput').textContent = currentReportText;
   showToast(`${type} report generated`);
 }
 
 function exportReport(format, type = currentReportType || 'full') {
   const reportType = type || currentReportType || 'full';
-  if (!currentReportText || currentReportType !== reportType) {
+  const selectedDate = reportType === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
+  if (!currentReportText || currentReportType !== reportType || (reportType === 'daily' && currentReportDate !== selectedDate)) {
     generateReport(reportType);
   }
 
   const reportName = `${reportType}-report`;
-  const reportTransactions = filterTransactionsByPeriod(transactions, reportType);
+  const reportTransactions = filterTransactionsByPeriod(transactions, reportType, new Date(), selectedDate);
 
   if (format === 'csv') {
     const rows = [
@@ -298,13 +304,13 @@ function exportReport(format, type = currentReportType || 'full') {
       }),
     ];
     downloadCsvReport(rows, `${reportName}.csv`);
-    showToast(`${reportType} CSV exported`);
+    showToast(`${reportType} Excel exported`);
     return;
   }
 
   downloadTextReport(currentReportText, `${reportName}.txt`);
   window.print();
-  showToast(`${reportType} report prepared for PDF`);
+  showToast(`${reportType} PDF exported`);
 }
 
 async function saveAll() {

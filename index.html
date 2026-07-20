@@ -190,27 +190,25 @@
             <div class="report-grid">
               <div class="report-box">
                 <h4>Daily Report</h4>
-                <button data-report="daily" class="primary-btn">Generate</button>
-                <button data-report="daily" data-download="csv" class="ghost-btn">Download CSV</button>
-                <button data-report="daily" data-download="pdf" class="ghost-btn">Download TXT</button>
+                <label for="dailyReportDate" style="display:block; margin-bottom:8px; font-size:0.9rem;">Select date</label>
+                <input type="date" id="dailyReportDate" style="width:100%; margin-bottom:10px;" />
+                <button data-report="daily" class="primary-btn">Export PDF</button>
+                <button data-report="daily" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Weekly Report</h4>
-                <button data-report="weekly" class="primary-btn">Generate</button>
-                <button data-report="weekly" data-download="csv" class="ghost-btn">Download CSV</button>
-                <button data-report="weekly" data-download="pdf" class="ghost-btn">Download TXT</button>
+                <button data-report="weekly" class="primary-btn">Export PDF</button>
+                <button data-report="weekly" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Monthly Report</h4>
-                <button data-report="monthly" class="primary-btn">Generate</button>
-                <button data-report="monthly" data-download="csv" class="ghost-btn">Download CSV</button>
-                <button data-report="monthly" data-download="pdf" class="ghost-btn">Download TXT</button>
+                <button data-report="monthly" class="primary-btn">Export PDF</button>
+                <button data-report="monthly" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Full Report</h4>
-                <button data-report="full" class="primary-btn">Generate</button>
-                <button data-report="full" data-download="csv" class="ghost-btn">Download CSV</button>
-                <button data-report="full" data-download="pdf" class="ghost-btn">Download TXT</button>
+                <button data-report="full" class="primary-btn">Export PDF</button>
+                <button data-report="full" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
             </div>
             <p style="margin-top: 8px; color: var(--muted);">Choose a report period and download that period directly.</p>

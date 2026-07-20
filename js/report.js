@@ -1,11 +1,11 @@
-export function filterTransactionsByPeriod(transactions, type, referenceDate = new Date()) {
+export function filterTransactionsByPeriod(transactions, type, referenceDate = new Date(), selectedDate = '') {
   const baseDate = new Date(referenceDate);
   if (Number.isNaN(baseDate.getTime())) {
     return [...transactions];
   }
 
   if (type === 'daily') {
-    const target = baseDate.toISOString().slice(0, 10);
+    const target = selectedDate || baseDate.toISOString().slice(0, 10);
     return transactions.filter((tx) => tx.date === target);
   }
 
@@ -33,8 +33,8 @@ export function filterTransactionsByPeriod(transactions, type, referenceDate = n
   return [...transactions];
 }
 
-export function buildReport(transactions, customers, type) {
-  const filteredTransactions = filterTransactionsByPeriod(transactions, type);
+export function buildReport(transactions, customers, type, selectedDate = '') {
+  const filteredTransactions = filterTransactionsByPeriod(transactions, type, new Date(), selectedDate);
   const summary = { totalGiven: 0, totalReceived: 0, count: filteredTransactions.length };
   filteredTransactions.forEach((tx) => {
     if (tx.type === 'Give') summary.totalGiven += Number(tx.amount || 0);
