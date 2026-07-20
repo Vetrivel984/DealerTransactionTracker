@@ -2,7 +2,7 @@ import { addCustomer, updateCustomer, deleteCustomer, searchCustomers, getCustom
 import { addTransaction, updateTransaction, deleteTransaction, getTransactionSummary, filterTransactions } from './transaction.js';
 import { buildReport, filterTransactionsByPeriod } from './report.js';
 import { loadFromStorage, saveToStorage, saveGitCommit } from './storage.js';
-import { downloadCsvReport, downloadTextReport } from './export.js';
+import { downloadCsvReport, downloadTextReport, downloadPdfReport } from './export.js';
 
 let customers = [];
 let transactions = [];
@@ -68,6 +68,7 @@ function bindEvents() {
   });
   document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => generateReport(button.dataset.report)));
   document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.download, button.dataset.report)));
+  document.querySelectorAll('[data-export-pdf]').forEach((button) => button.addEventListener('click', () => exportPdf(button.dataset.exportPdf)));
   document.querySelectorAll('[data-export]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.export)));
 }
 
@@ -311,6 +312,20 @@ function exportReport(format, type = currentReportType || 'full') {
   downloadTextReport(currentReportText, `${reportName}.txt`);
   window.print();
   showToast(`${reportType} PDF exported`);
+}
+
+function exportPdf(type) {
+  const reportType = type || currentReportType || 'full';
+  const selectedDate = reportType === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
+  
+  try {
+    const reportName = `${reportType}-report`;
+    downloadPdfReport(transactions, customers, reportType, reportName, selectedDate);
+    showToast(`${reportType} PDF exported successfully`);
+  } catch (error) {
+    console.error('PDF export error:', error);
+    showToast('Error exporting PDF: ' + error.message);
+  }
 }
 
 async function saveAll() {
