@@ -1,6 +1,6 @@
 # Dealer Transaction Tracker
 
-A lightweight, responsive web app for tracking customer debit and credit transactions with local storage, reporting, and optional Git commit support.
+A lightweight, responsive web app for tracking customer debit and credit transactions with JSON file persistence and reporting.
 
 ## Features
 - Dashboard summary cards
@@ -9,9 +9,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Reports
 - Responsive UI
 - Dark mode
-- LocalStorage fallback
-- JSON persistence in `data/dealer-data.json`
-- Save & commit data via backend endpoint
+- Automatic JSON persistence in `data/dealer-data.json` (with localStorage backup)
 
 ## Run locally
 1. Start the local server:
@@ -19,9 +17,6 @@ A lightweight, responsive web app for tracking customer debit and credit transac
    node server.js
    ```
 2. Visit http://localhost:3000
-
-## Backend Git endpoint
-The Save & Commit button calls `/api/git/commit` and commits changes to the local Git repository.
 
 ## Project structure
 - index.html

@@ -65,7 +65,6 @@ nav { display: flex; flex-direction: column; gap: 8px; }
 .nav-btn:hover, .ghost-btn:hover, .primary-btn:hover { transform: translateY(-1px); }
 .nav-btn { background: rgba(255,255,255,0.18); color: white; text-align: left; }
 .nav-btn.active { background: white; color: var(--primary-dark); font-weight: 700; }
-.sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .ghost-btn { background: rgba(255,255,255,0.2); color: white; }
 .primary-btn { background: white; color: var(--primary-dark); font-weight: 700; }
 
@@ -81,6 +80,11 @@ nav { display: flex; flex-direction: column; gap: 8px; }
   gap: 12px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .topbar h2, .topbar p { margin: 0; }
 .status-badge {
@@ -242,15 +246,6 @@ th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left
   color: var(--text);
   border: 1px solid var(--border);
 }
-.sidebar .primary-btn {
-  background: white;
-  color: var(--primary-dark);
-}
-.sidebar .ghost-btn {
-  background: rgba(255,255,255,0.12);
-  color: white;
-  border-color: rgba(255,255,255,0.12);
-}
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--primary);
@@ -318,10 +313,6 @@ tbody tr:hover {
     flex: 1 1 calc(50% - 8px);
     min-width: 140px;
   }
-  .sidebar-footer {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -334,9 +325,9 @@ tbody tr:hover {
     flex-direction: column;
     align-items: flex-start;
   }
-  .status-badge {
-    align-self: stretch;
-    text-align: center;
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
   }
   .stats-grid, .report-grid { grid-template-columns: 1fr; }
   .section-header {
@@ -348,9 +339,6 @@ tbody tr:hover {
   }
   .form-actions button {
     width: 100%;
-  }
-  .sidebar-footer {
-    flex-direction: column;
   }
   .nav-btn {
     flex-basis: 100%;

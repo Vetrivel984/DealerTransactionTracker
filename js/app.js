@@ -1,7 +1,7 @@
 import { addCustomer, updateCustomer, deleteCustomer, searchCustomers, getCustomerBalance } from './customer.js';
 import { addTransaction, updateTransaction, deleteTransaction, getTransactionSummary, filterTransactions } from './transaction.js';
 import { buildReport, filterTransactionsByPeriod } from './report.js';
-import { loadFromJson, saveToStorage, saveToJson, saveGitCommit } from './storage.js';
+import { loadFromJson, saveToStorage, saveToJson } from './storage.js';
 import { downloadCsvReport, downloadTextReport, downloadPdfReport } from './export.js';
 
 let customers = [];
@@ -32,13 +32,19 @@ async function init() {
 }
 
 async function persistData() {
-  persistData();
+  try {
+    saveToStorage(customers, transactions);
+  } catch (error) {
+    console.warn('Could not save browser storage:', error);
+  }
+
   try {
     await saveToJson(customers, transactions);
     document.getElementById('statusBadge').textContent = 'Saved';
   } catch (error) {
-    document.getElementById('statusBadge').textContent = 'Browser only';
+    document.getElementById('statusBadge').textContent = 'Save failed';
     console.warn(error);
+    showToast(`Could not save data to JSON: ${error.message}`);
   }
 }
 
@@ -77,7 +83,6 @@ function bindEvents() {
     renderTransactions(event.target.value);
   });
   document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-  document.getElementById('saveDataBtn').addEventListener('click', saveAll);
   document.getElementById('dailyReportDate').addEventListener('change', (event) => {
     currentReportDate = event.target.value;
   });
@@ -239,7 +244,7 @@ function handleTransactionSubmit(event) {
   } else {
     transactions = addTransaction(transactions, payload);
   }
-  saveToStorage(customers, transactions);
+  persistData();
   render();
   resetTransactionForm();
   showToast('Transaction saved');
@@ -349,19 +354,6 @@ function exportPdf(type) {
   } catch (error) {
     console.error('PDF export error:', error);
     showToast('Error exporting PDF: ' + error.message);
-  }
-}
-
-async function saveAll() {
-  saveToStorage(customers, transactions);
-  try {
-    await saveToJson(customers, transactions);
-    const result = await saveGitCommit();
-    showToast(result);
-    document.getElementById('statusBadge').textContent = 'Committed';
-  } catch (error) {
-    showToast(error.message);
-    document.getElementById('statusBadge').textContent = 'Commit failed';
   }
 }
 

@@ -19,10 +19,6 @@
           <button class="nav-btn" data-view="transactions"><span>⇄</span> Transactions</button>
           <button class="nav-btn" data-view="reports"><span>▤</span> Reports</button>
         </nav>
-        <div class="sidebar-footer">
-          <button id="themeToggle" class="ghost-btn">🌙 Dark Mode</button>
-          <button id="saveDataBtn" class="primary-btn">Save & Commit</button>
-        </div>
       </aside>
 
       <main class="main-content">
@@ -31,7 +27,10 @@
             <h2 id="pageTitle">Dashboard</h2>
             <p id="pageSubtitle">Overview of your business transactions</p>
           </div>
-          <div id="statusBadge" class="status-badge">Ready</div>
+          <div class="topbar-actions">
+            <button id="themeToggle" class="ghost-btn">🌙 Dark Mode</button>
+            <div id="statusBadge" class="status-badge">Ready</div>
+          </div>
         </header>
 
         <section id="dashboard" class="view active">
