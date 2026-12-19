@@ -30,9 +30,6 @@ export function downloadPdfReport(transactions, customers, reportType, reportNam
   doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 40);
   if (selectedDate) {
     doc.text(`Date: ${selectedDate}`, 20, 50);
-    let yPos = 60;
-  } else {
-    let yPos = 50;
   }
   
   // Filter transactions based on report type
@@ -92,24 +89,32 @@ export function downloadPdfReport(transactions, customers, reportType, reportNam
     ];
   });
   
-  doc.autoTable({
-    head: [['Date', 'Customer', 'Type', 'Amount', 'Description']],
-    body: tableData,
-    startY: yPos,
-    margin: { top: 10, right: 10, bottom: 10, left: 10 },
-    styles: {
-      fontSize: 10,
-      cellPadding: 3,
-      overflow: 'linebreak'
-    },
-    columnStyles: {
-      0: { cellWidth: 25 },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 20 },
-      3: { cellWidth: 25 },
-      4: { cellWidth: 40 }
-    }
-  });
+  if (typeof doc.autoTable === 'function') {
+    doc.autoTable({
+      head: [['Date', 'Customer', 'Type', 'Amount', 'Description']],
+      body: tableData,
+      startY: yPos,
+      margin: { top: 10, right: 10, bottom: 10, left: 10 },
+      styles: { fontSize: 10, cellPadding: 3, overflow: 'linebreak' },
+      columnStyles: {
+        0: { cellWidth: 25 },
+        1: { cellWidth: 40 },
+        2: { cellWidth: 20 },
+        3: { cellWidth: 25 },
+        4: { cellWidth: 40 },
+      },
+    });
+  } else {
+    tableData.forEach((row) => {
+      if (yPos > 280) {
+        doc.addPage();
+        yPos = 20;
+      }
+      const line = row.map((value) => String(value).slice(0, 32)).join(' | ');
+      doc.text(line, 20, yPos);
+      yPos += 7;
+    });
+  }
   
   // Save the PDF
   doc.save(`${reportName}.pdf`);

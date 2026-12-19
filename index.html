@@ -14,10 +14,10 @@
           <p>Give & Get Amount Tracker</p>
         </div>
         <nav>
-          <button class="nav-btn active" data-view="dashboard">Dashboard</button>
-          <button class="nav-btn" data-view="customers">Customers</button>
-          <button class="nav-btn" data-view="transactions">Transactions</button>
-          <button class="nav-btn" data-view="reports">Reports</button>
+          <button class="nav-btn active" data-view="dashboard"><span>◫</span> Dashboard</button>
+          <button class="nav-btn" data-view="customers"><span>◎</span> Customers</button>
+          <button class="nav-btn" data-view="transactions"><span>⇄</span> Transactions</button>
+          <button class="nav-btn" data-view="reports"><span>▤</span> Reports</button>
         </nav>
         <div class="sidebar-footer">
           <button id="themeToggle" class="ghost-btn">🌙 Dark Mode</button>
@@ -192,22 +192,22 @@
                 <h4>Daily Report</h4>
                 <label for="dailyReportDate" style="display:block; margin-bottom:8px; font-size:0.9rem;">Select date</label>
                 <input type="date" id="dailyReportDate" style="width:100%; margin-bottom:10px;" />
-                <button data-report="daily" data-export-pdf="daily" class="primary-btn">generated</button>
+                <button data-report="daily" data-export-pdf="daily" class="primary-btn">Generate PDF</button>
                 <button data-report="daily" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Weekly Report</h4>
-                <button data-report="weekly" data-export-pdf="weekly" class="primary-btn">generated</button>
+                <button data-report="weekly" data-export-pdf="weekly" class="primary-btn">Generate PDF</button>
                 <button data-report="weekly" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Monthly Report</h4>
-                <button data-report="monthly" data-export-pdf="monthly" class="primary-btn">generated</button>
+                <button data-report="monthly" data-export-pdf="monthly" class="primary-btn">Generate PDF</button>
                 <button data-report="monthly" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
               <div class="report-box">
                 <h4>Full Report</h4>
-                <button data-report="full" data-export-pdf="full" class="primary-btn">generated</button>
+                <button data-report="full" data-export-pdf="full" class="primary-btn">Generate PDF</button>
                 <button data-report="full" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
             </div>
@@ -220,6 +220,7 @@
 
     <div id="toast" class="toast"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>
