@@ -25,11 +25,13 @@ export async function loadFromJson() {
     const response = await fetch('/api/data');
     if (!response.ok) throw new Error('Could not load JSON data');
     const data = await response.json();
-    if (Array.isArray(data.customers) && Array.isArray(data.transactions)) return data;
+    if (Array.isArray(data.customers) && Array.isArray(data.transactions)) {
+      return { customers: data.customers, transactions: data.transactions, source: 'json' };
+    }
   } catch (error) {
     console.warn('Could not load server JSON:', error);
   }
-  return loadFromStorage();
+  return { ...loadFromStorage(), source: 'local' };
 }
 
 export async function saveToJson(customers, transactions) {

@@ -9,7 +9,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Reports
 - Responsive UI
 - Dark mode
-- Automatic JSON persistence in `data/dealer-data.json` (with localStorage backup)
+- Loads and saves customers and transactions from `data/dealer-data.json` (with localStorage backup)
 
 ## Run locally
 1. Start the local server:
@@ -17,6 +17,8 @@ A lightweight, responsive web app for tracking customer debit and credit transac
    node server.js
    ```
 2. Visit http://localhost:3000
+
+Keep the server running while using the app so saves update `data/dealer-data.json`. If the JSON API is unavailable, the app uses the browser's localStorage backup and displays that status.
 
 ## Project structure
 - index.html

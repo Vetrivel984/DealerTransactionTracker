@@ -12,6 +12,7 @@ let transactionPage = 1;
 let currentReportText = '';
 let currentReportType = 'full';
 let currentReportDate = '';
+let saveQueue = Promise.resolve();
 const customerPageSize = 10;
 const transactionPageSize = 10;
 
@@ -26,25 +27,39 @@ async function init() {
   const data = await loadFromJson();
   customers = data.customers;
   transactions = data.transactions;
+  document.getElementById('statusBadge').textContent = data.source === 'local' ? 'Local backup' : 'JSON file';
   bindEvents();
   render();
   setThemeFromPreference();
 }
 
-async function persistData() {
-  try {
-    saveToStorage(customers, transactions);
-  } catch (error) {
-    console.warn('Could not save browser storage:', error);
-  }
+function persistData() {
+  saveQueue = saveQueue.then(async () => {
+    document.getElementById('statusBadge').textContent = 'Saving…';
+    try {
+      saveToStorage(customers, transactions);
+    } catch (error) {
+      console.warn('Could not save browser storage:', error);
+    }
 
-  try {
-    await saveToJson(customers, transactions);
-    document.getElementById('statusBadge').textContent = 'Saved';
-  } catch (error) {
-    document.getElementById('statusBadge').textContent = 'Save failed';
-    console.warn(error);
-    showToast(`Could not save data to JSON: ${error.message}`);
+    try {
+      await saveToJson(customers, transactions);
+      document.getElementById('statusBadge').textContent = 'Saved to JSON';
+      return true;
+    } catch (error) {
+      document.getElementById('statusBadge').textContent = 'Save failed';
+      console.warn(error);
+      return false;
+    }
+  });
+  return saveQueue;
+}
+
+function showSaveResult(saved, item) {
+  if (saved) {
+    showToast(`${item} saved`);
+  } else {
+    showToast(`${item}: JSON file update failed; check the server connection`);
   }
 }
 
@@ -188,7 +203,7 @@ function renderTransactions(query = '') {
   body.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => handleTransactionAction(button)));
 }
 
-function handleCustomerSubmit(event) {
+async function handleCustomerSubmit(event) {
   event.preventDefault();
   const id = Number(document.getElementById('customerId').value);
   const payload = {
@@ -202,24 +217,21 @@ function handleCustomerSubmit(event) {
     showToast('Customer name is required');
     return;
   }
-
   if (payload.mobile && !/^\d{10}$/.test(payload.mobile)) {
     showToast('Mobile number must be exactly 10 digits');
     return;
   }
 
-  if (id) {
-    customers = updateCustomer(customers, { id, ...payload });
-  } else {
-    customers = addCustomer(customers, payload);
-  }
-  persistData();
+  customers = id
+    ? updateCustomer(customers, { id, ...payload })
+    : addCustomer(customers, payload);
+  const saved = await persistData();
   render();
   resetCustomerForm();
-  showToast('Customer saved');
+  showSaveResult(saved, 'Customer');
 }
 
-function handleTransactionSubmit(event) {
+async function handleTransactionSubmit(event) {
   event.preventDefault();
   const id = Number(document.getElementById('transactionId').value);
   const payload = {
@@ -239,26 +251,24 @@ function handleTransactionSubmit(event) {
     return;
   }
 
-  if (id) {
-    transactions = updateTransaction(transactions, { id, ...payload });
-  } else {
-    transactions = addTransaction(transactions, payload);
-  }
-  persistData();
+  transactions = id
+    ? updateTransaction(transactions, { id, ...payload })
+    : addTransaction(transactions, payload);
+  const saved = await persistData();
   render();
   resetTransactionForm();
-  showToast('Transaction saved');
+  showSaveResult(saved, 'Transaction');
 }
 
-function handleCustomerAction(button) {
+async function handleCustomerAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-customer') {
     if (!window.confirm('Delete this customer and all of their transactions?')) return;
     customers = deleteCustomer(customers, id);
     transactions = transactions.filter((tx) => tx.customerId !== id);
-    persistData();
+    const saved = await persistData();
     render();
-    showToast('Customer deleted');
+    showSaveResult(saved, 'Customer deleted');
     return;
   }
 
@@ -273,14 +283,14 @@ function handleCustomerAction(button) {
   }
 }
 
-function handleTransactionAction(button) {
+async function handleTransactionAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-transaction') {
     if (!window.confirm('Delete this transaction?')) return;
     transactions = deleteTransaction(transactions, id);
-    persistData();
+    const saved = await persistData();
     render();
-    showToast('Transaction deleted');
+    showSaveResult(saved, 'Transaction deleted');
     return;
   }
 
