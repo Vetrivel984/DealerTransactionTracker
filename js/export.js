@@ -1,3 +1,5 @@
+import { filterTransactionsByPeriod } from './report.js';
+
 export function downloadTextReport(reportText, filename) {
   const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
   const link = document.createElement('a');
@@ -18,7 +20,10 @@ export function downloadCsvReport(rows, filename) {
 }
 
 export function downloadPdfReport(transactions, customers, reportType, reportName, selectedDate = '') {
-  const { jsPDF } = window;
+  const jsPDF = window.jspdf?.jsPDF || window.jsPDF;
+  if (typeof jsPDF !== 'function') {
+    throw new Error('PDF library is unavailable. Check your internet connection and try again.');
+  }
   const doc = new jsPDF();
   
   // Set up the document
@@ -32,31 +37,7 @@ export function downloadPdfReport(transactions, customers, reportType, reportNam
     doc.text(`Date: ${selectedDate}`, 20, 50);
   }
   
-  // Filter transactions based on report type
-  let filteredTransactions = [...transactions];
-  const baseDate = new Date();
-  
-  if (reportType === 'daily') {
-    const target = selectedDate || baseDate.toISOString().slice(0, 10);
-    filteredTransactions = transactions.filter((tx) => tx.date === target);
-  } else if (reportType === 'weekly') {
-    const start = new Date(baseDate);
-    start.setDate(baseDate.getDate() - 6);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(baseDate);
-    end.setHours(23, 59, 59, 999);
-    filteredTransactions = transactions.filter((tx) => {
-      const txDate = new Date(`${tx.date}T00:00:00`);
-      return txDate >= start && txDate <= end;
-    });
-  } else if (reportType === 'monthly') {
-    const start = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
-    const end = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0, 23, 59, 59, 999);
-    filteredTransactions = transactions.filter((tx) => {
-      const txDate = new Date(`${tx.date}T00:00:00`);
-      return txDate >= start && txDate <= end;
-    });
-  }
+  const filteredTransactions = filterTransactionsByPeriod(transactions, reportType, new Date(), selectedDate);
   
   // Calculate summary
   let totalGiven = 0;
