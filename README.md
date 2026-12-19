@@ -9,7 +9,8 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Reports
 - Responsive UI
 - Dark mode
-- LocalStorage persistence
+- LocalStorage fallback
+- JSON persistence in `data/dealer-data.json`
 - Save & commit data via backend endpoint
 
 ## Run locally

@@ -1,7 +1,7 @@
 import { addCustomer, updateCustomer, deleteCustomer, searchCustomers, getCustomerBalance } from './customer.js';
 import { addTransaction, updateTransaction, deleteTransaction, getTransactionSummary, filterTransactions } from './transaction.js';
 import { buildReport, filterTransactionsByPeriod } from './report.js';
-import { loadFromStorage, saveToStorage, saveGitCommit } from './storage.js';
+import { loadFromJson, saveToStorage, saveToJson, saveGitCommit } from './storage.js';
 import { downloadCsvReport, downloadTextReport, downloadPdfReport } from './export.js';
 
 let customers = [];
@@ -22,28 +22,43 @@ const views = {
   reports: document.getElementById('reports'),
 };
 
-function init() {
-  const data = loadFromStorage();
+async function init() {
+  const data = await loadFromJson();
   customers = data.customers;
   transactions = data.transactions;
   bindEvents();
   render();
-  seedDemoDataIfNeeded();
+  setThemeFromPreference();
 }
 
-function seedDemoDataIfNeeded() {
-  if (customers.length === 0 && transactions.length === 0) {
-    customers = [
-      { id: 1, name: 'Ravi Kumar', mobile: '9876543210', address: 'Chennai', notes: 'Preferred cash', createdDate: '2025-01-01' },
-      { id: 2, name: 'Anita Sharma', mobile: '9988776655', address: 'Bengaluru', notes: 'Pays weekly', createdDate: '2025-01-03' },
-    ];
-    transactions = [
-      { id: 11, customerId: 1, date: '2026-07-10', type: 'Give', amount: 1500, description: 'Stock advance', createdAt: '2026-07-10T10:00:00Z', updatedAt: '2026-07-10T10:00:00Z' },
-      { id: 12, customerId: 1, date: '2026-07-12', type: 'Got', amount: 500, description: 'Partial payment', createdAt: '2026-07-12T10:00:00Z', updatedAt: '2026-07-12T10:00:00Z' },
-      { id: 13, customerId: 2, date: '2026-07-13', type: 'Give', amount: 800, description: 'Delivery payment', createdAt: '2026-07-13T10:00:00Z', updatedAt: '2026-07-13T10:00:00Z' },
-    ];
-    saveToStorage(customers, transactions);
-    render();
+async function persistData() {
+  persistData();
+  try {
+    await saveToJson(customers, transactions);
+    document.getElementById('statusBadge').textContent = 'Saved';
+  } catch (error) {
+    document.getElementById('statusBadge').textContent = 'Browser only';
+    console.warn(error);
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+  })[character]);
+}
+
+function setThemeFromPreference() {
+  if (localStorage.getItem('dealer-theme') === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('themeToggle').textContent = '☀️ Light Mode';
+  }
+  if (!document.getElementById('transactionDate').value) {
+    document.getElementById('transactionDate').value = new Date().toISOString().slice(0, 10);
   }
 }
 
@@ -82,6 +97,7 @@ function setView(view) {
 
 function toggleTheme() {
   document.body.classList.toggle('dark');
+  localStorage.setItem('dealer-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
   const toggle = document.getElementById('themeToggle');
   toggle.textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
 }
@@ -104,7 +120,7 @@ function renderDashboard() {
   const body = document.getElementById('recentTransactionsBody');
   body.innerHTML = recent.map((tx) => {
     const customer = customers.find((item) => item.id === tx.customerId);
-    return `<tr><td>${tx.date}</td><td>${customer?.name || 'Unknown'}</td><td>${tx.type}</td><td>₹${tx.amount}</td><td>${tx.description}</td></tr>`;
+    return `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(customer?.name || 'Unknown')}</td><td><span class="type-pill ${tx.type === 'Give' ? 'give' : 'got'}">${escapeHtml(tx.type)}</span></td><td>₹${Number(tx.amount).toLocaleString('en-IN')}</td><td>${escapeHtml(tx.description)}</td></tr>`;
   }).join('');
 }
 
@@ -122,7 +138,7 @@ function renderCustomers(query = '') {
   const body = document.getElementById('customerTableBody');
   body.innerHTML = pageItems.map((customer) => {
     const balance = getCustomerBalance(customer, transactions);
-    return `<tr><td>${customer.name}</td><td>${customer.mobile}</td><td>${customer.address}</td><td>₹${balance}</td><td><button class="action-btn edit-btn" data-action="edit-customer" data-id="${customer.id}">Edit</button><button class="action-btn delete-btn" data-action="delete-customer" data-id="${customer.id}">Delete</button></td></tr>`;
+    return `<tr><td>${escapeHtml(customer.name)}</td><td>${escapeHtml(customer.mobile)}</td><td>${escapeHtml(customer.address)}</td><td>₹${Number(balance).toLocaleString('en-IN')}</td><td><button class="action-btn edit-btn" data-action="edit-customer" data-id="${customer.id}">Edit</button><button class="action-btn delete-btn" data-action="delete-customer" data-id="${customer.id}">Delete</button></td></tr>`;
   }).join('');
 
   document.getElementById('customerPagination').innerHTML = [
@@ -149,7 +165,7 @@ function renderTransactions(query = '') {
   const body = document.getElementById('transactionTableBody');
   body.innerHTML = pageItems.map((tx) => {
     const customer = customers.find((item) => item.id === tx.customerId);
-    return `<tr><td>${tx.date}</td><td>${customer?.name || 'Unknown'}</td><td>${tx.type}</td><td>₹${tx.amount}</td><td>${tx.description}</td><td><button class="action-btn edit-btn" data-action="edit-transaction" data-id="${tx.id}">Edit</button><button class="action-btn delete-btn" data-action="delete-transaction" data-id="${tx.id}">Delete</button></td></tr>`;
+    return `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(customer?.name || 'Unknown')}</td><td><span class="type-pill ${tx.type === 'Give' ? 'give' : 'got'}">${escapeHtml(tx.type)}</span></td><td>₹${Number(tx.amount).toLocaleString('en-IN')}</td><td>${escapeHtml(tx.description)}</td><td><button class="action-btn edit-btn" data-action="edit-transaction" data-id="${tx.id}">Edit</button><button class="action-btn delete-btn" data-action="delete-transaction" data-id="${tx.id}">Delete</button></td></tr>`;
   }).join('');
 
   document.getElementById('transactionPagination').innerHTML = [
@@ -192,7 +208,7 @@ function handleCustomerSubmit(event) {
   } else {
     customers = addCustomer(customers, payload);
   }
-  saveToStorage(customers, transactions);
+  persistData();
   render();
   resetCustomerForm();
   showToast('Customer saved');
@@ -213,6 +229,10 @@ function handleTransactionSubmit(event) {
     showToast('Customer, date, and amount are required');
     return;
   }
+  if (!Number.isFinite(Number(payload.amount)) || Number(payload.amount) <= 0) {
+    showToast('Amount must be greater than zero');
+    return;
+  }
 
   if (id) {
     transactions = updateTransaction(transactions, { id, ...payload });
@@ -228,8 +248,10 @@ function handleTransactionSubmit(event) {
 function handleCustomerAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-customer') {
+    if (!window.confirm('Delete this customer and all of their transactions?')) return;
     customers = deleteCustomer(customers, id);
-    saveToStorage(customers, transactions);
+    transactions = transactions.filter((tx) => tx.customerId !== id);
+    persistData();
     render();
     showToast('Customer deleted');
     return;
@@ -249,8 +271,9 @@ function handleCustomerAction(button) {
 function handleTransactionAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-transaction') {
+    if (!window.confirm('Delete this transaction?')) return;
     transactions = deleteTransaction(transactions, id);
-    saveToStorage(customers, transactions);
+    persistData();
     render();
     showToast('Transaction deleted');
     return;
@@ -276,6 +299,7 @@ function resetCustomerForm() {
 function resetTransactionForm() {
   document.getElementById('transactionForm').reset();
   document.getElementById('transactionId').value = '';
+  document.getElementById('transactionDate').value = new Date().toISOString().slice(0, 10);
 }
 
 function generateReport(type) {
@@ -331,6 +355,7 @@ function exportPdf(type) {
 async function saveAll() {
   saveToStorage(customers, transactions);
   try {
+    await saveToJson(customers, transactions);
     const result = await saveGitCommit();
     showToast(result);
     document.getElementById('statusBadge').textContent = 'Committed';
