@@ -1,15 +1,27 @@
 export async function loadFromSupabase() {
+  let response;
   try {
-    const response = await fetch('/api/data');
-    if (!response.ok) throw new Error('Could not load Supabase data');
-    const data = await response.json();
-    if (Array.isArray(data.customers) && Array.isArray(data.transactions)) {
-      return { customers: data.customers, transactions: data.transactions, source: 'supabase' };
-    }
+    response = await fetch('/api/data');
   } catch (error) {
-    console.warn('Could not load Supabase data:', error);
+    throw new Error(`Could not reach the application server: ${error.message}`, { cause: error });
   }
-  throw new Error('Could not connect to Supabase');
+
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error(`Invalid response from the application server (HTTP ${response.status})`, { cause: error });
+  }
+
+  if (!response.ok) {
+    const detail = typeof data?.error === 'string' ? data.error : `HTTP ${response.status}`;
+    throw new Error(`Supabase request failed: ${detail}`);
+  }
+
+  if (!Array.isArray(data.customers) || !Array.isArray(data.transactions)) {
+    throw new Error('Invalid data response from the application server');
+  }
+  return { customers: data.customers, transactions: data.transactions, source: 'supabase' };
 }
 
 export async function saveToSupabase(customers, transactions) {

@@ -23,6 +23,35 @@ test('loads customer and transaction data from Supabase through the API', async 
   }
 });
 
+test('surfaces the server error when the Supabase request fails', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ error: 'SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY is required' }),
+  });
+
+  try {
+    await assert.rejects(
+      loadFromSupabase(),
+      /Supabase request failed: SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY is required/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('distinguishes an unavailable application server from a Supabase response error', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+
+  try {
+    await assert.rejects(loadFromSupabase(), /Could not reach the application server: Failed to fetch/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('saves customer and transaction data through the API', async () => {
   const originalFetch = globalThis.fetch;
   const payload = { customers: [{ id: 1 }], transactions: [{ id: 2 }] };
