@@ -25,6 +25,7 @@ body.dark {
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
@@ -32,6 +33,35 @@ body {
   color: var(--text);
   line-height: 1.5;
 }
+
+.auth-panel {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-card {
+  width: min(100%, 440px);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth-card h1 { margin: 0; }
+.auth-card > p { color: var(--muted); }
+.auth-form { display: grid; gap: 14px; margin: 20px 0 12px; }
+.auth-form .primary-btn, .auth-card .primary-btn { width: 100%; }
+.text-btn {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 700;
+}
+.auth-message { min-height: 1.5em; overflow-wrap: anywhere; }
+.account-email { color: var(--muted); font-size: 0.9rem; }
 
 button, input, select, textarea { font: inherit; }
 
@@ -328,6 +358,7 @@ tbody tr:hover {
   .topbar-actions {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
   .stats-grid, .report-grid { grid-template-columns: 1fr; }
   .section-header {

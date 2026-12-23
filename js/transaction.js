@@ -1,8 +1,10 @@
+import { createId } from './ids.js';
+
 export function addTransaction(transactions, tx) {
   return [
     ...transactions,
     {
-      id: Date.now(),
+      id: createId(),
       customerId: tx.customerId,
       date: tx.date,
       type: tx.type,

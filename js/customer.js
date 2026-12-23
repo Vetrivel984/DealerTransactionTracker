@@ -1,3 +1,5 @@
+import { createId } from './ids.js';
+
 export function getCustomerBalance(customer, transactions) {
   return transactions
     .filter((tx) => tx.customerId === customer.id)
@@ -6,7 +8,7 @@ export function getCustomerBalance(customer, transactions) {
 
 export function addCustomer(customers, customerData) {
   const newCustomer = {
-    id: Date.now(),
+    id: createId(),
     name: customerData.name,
     mobile: customerData.mobile,
     address: customerData.address,

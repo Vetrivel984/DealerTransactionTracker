@@ -13,13 +13,17 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Saves customer and transaction changes to Supabase and refreshes from the database before generating or exporting reports
 
 ## Supabase setup
-1. Create a database migration from `supabase/migrations/001_create_tracker_tables.sql`.
-2. Set `SUPABASE_URL` and a server-side key:
-   ```bash
-   export SUPABASE_URL=https://annmkzwryslnbzeybcqs.supabase.co
-   export SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-   ```
-   Do not expose the service-role key in browser code.
+1. Apply `supabase/migrations/001_create_tracker_tables.sql`, then `supabase/migrations/002_auth_and_user_data.sql` in the Supabase SQL editor.
+2. In Supabase Auth settings, enable Email provider sign-up and set the Site URL and redirect allow-list to `https://vetrivel984.github.io/DealerTransactionTracker/`. Email confirmation may remain enabled.
+3. Set your Supabase project URL and **publishable/anon key** in `js/supabase-config.js`. These values are public in a static site; never use a service-role key there. Row-level security in migration 002 protects each account's data.
+4. Enable GitHub Pages for the `main` branch and `/` directory. The app connects directly to Supabase; GitHub Pages cannot run `server.js`.
+5. Open the published app, create an account, confirm the email if prompted, and sign in.
+
+Migration 002 replaces existing policies on `customers` and `transactions` with per-user policies. Existing rows have no owner and remain inaccessible until assigned. To retain existing Supabase rows, use the SQL editor after creating an account and replace the UUID below with that account's ID from **Authentication → Users**:
+```sql
+update public.customers set user_id = 'YOUR_AUTH_USER_UUID' where user_id is null;
+update public.transactions set user_id = 'YOUR_AUTH_USER_UUID' where user_id is null;
+```
 
 ## Run locally
 1. Start the local server:
@@ -28,8 +32,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
    ```
 2. Visit http://localhost:3000
 
-Keep the server running while using the app so saves update Supabase.
-If the app reports a Supabase request failure, check that `.env` contains the correct project URL and a valid server-side key, and that the database migration has been applied. The server returns Supabase and configuration errors in its response.
+The local server serves static files only. Set the same public Supabase configuration before using the app.
 
 ## Project structure
 - index.html
