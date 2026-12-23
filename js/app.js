@@ -3,6 +3,7 @@ import { addTransaction, updateTransaction, deleteTransaction, getTransactionSum
 import { buildReport, filterTransactionsByPeriod } from './report.js';
 import { loadFromSupabase, saveToSupabase } from './storage.js';
 import { downloadCsvReport, downloadTextReport, downloadPdfReport } from './export.js';
+import { getSession, signIn, signOut, signUp, validateSupabaseConfig } from './supabase.js';
 
 let customers = [];
 let transactions = [];
@@ -13,6 +14,9 @@ let currentReportText = '';
 let currentReportType = 'full';
 let currentReportDate = '';
 let saveQueue = Promise.resolve();
+let pendingSaves = 0;
+let appEventsBound = false;
+let authMode = 'sign-in';
 const customerPageSize = 10;
 const transactionPageSize = 10;
 
@@ -24,41 +28,151 @@ const views = {
 };
 
 async function init() {
+  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+  document.getElementById('authModeToggle').addEventListener('click', toggleAuthMode);
+  document.getElementById('authRetry').addEventListener('click', retryDataLoad);
+  let session;
+  try {
+    validateSupabaseConfig();
+    session = await getSession();
+  } catch (error) {
+    showAuthPanel(error.message);
+    return;
+  }
+  if (session) await startApp(session);
+  else showAuthPanel();
+}
+
+async function startApp(session) {
+  document.getElementById('authMessage').textContent = 'Loading your Supabase data…';
   try {
     const data = await loadFromSupabase();
     customers = data.customers;
     transactions = data.transactions;
+    document.getElementById('accountEmail').textContent = session.user?.email || '';
     document.getElementById('statusBadge').textContent = 'Supabase';
+    document.getElementById('authPanel').hidden = true;
+    document.querySelector('.app-shell').hidden = false;
+    if (!appEventsBound) {
+      bindEvents();
+      appEventsBound = true;
+    }
+    render();
+    setThemeFromPreference();
   } catch (error) {
-    document.getElementById('statusBadge').textContent = 'Supabase unavailable';
-    showToast(error.message);
+    showAuthPanel(`Could not load your Supabase data: ${error.message}`, true);
   }
-  bindEvents();
-  render();
-  setThemeFromPreference();
+}
+
+function showAuthPanel(message = '', authenticated = false) {
+  document.querySelector('.app-shell').hidden = true;
+  document.getElementById('authPanel').hidden = false;
+  document.getElementById('authForm').hidden = authenticated;
+  document.getElementById('authModeToggle').hidden = authenticated;
+  document.getElementById('authRetry').hidden = !authenticated;
+  document.getElementById('authMessage').textContent = message;
+}
+
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const submit = document.getElementById('authSubmit');
+  submit.disabled = true;
+  document.getElementById('authMessage').textContent = '';
+  try {
+    if (authMode === 'sign-up') {
+      const result = await signUp(email, password);
+      if (!result.session) {
+        authMode = 'sign-in';
+        updateAuthMode();
+        document.getElementById('authMessage').textContent = 'Account created. Check your email to confirm it, then sign in.';
+        return;
+      }
+      await startApp(result.session);
+    } else {
+      await startApp(await signIn(email, password));
+    }
+  } catch (error) {
+    document.getElementById('authMessage').textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+function toggleAuthMode() {
+  authMode = authMode === 'sign-in' ? 'sign-up' : 'sign-in';
+  updateAuthMode();
+}
+
+function updateAuthMode() {
+  const signUpMode = authMode === 'sign-up';
+  document.getElementById('authTitle').textContent = signUpMode ? 'Create your account' : 'Sign in to Dealer Tracker';
+  document.getElementById('authDescription').textContent = signUpMode
+    ? 'Create a Supabase account to securely store your tracker data.'
+    : 'Use your Supabase account to securely access your customer and transaction data.';
+  document.getElementById('authPassword').autocomplete = signUpMode ? 'new-password' : 'current-password';
+  document.getElementById('authSubmit').textContent = signUpMode ? 'Create Account' : 'Sign In';
+  document.getElementById('authModeToggle').textContent = signUpMode ? 'Already have an account? Sign in' : 'Create an account';
+  document.getElementById('authMessage').textContent = '';
+}
+
+async function retryDataLoad() {
+  try {
+    const session = await getSession();
+    if (!session) {
+      showAuthPanel('Your session has expired. Please sign in again.');
+      return;
+    }
+    await startApp(session);
+  } catch (error) {
+    showAuthPanel(error.message);
+  }
+}
+
+async function handleSignOut() {
+  try {
+    await signOut();
+  } catch (error) {
+    console.warn('Supabase sign-out request failed:', error);
+  }
+  customers = [];
+  transactions = [];
+  showAuthPanel();
 }
 
 function persistData() {
+  pendingSaves += 1;
+  setDataControlsDisabled(true);
   saveQueue = saveQueue.then(async () => {
     document.getElementById('statusBadge').textContent = 'Saving…';
     try {
       await saveToSupabase(customers, transactions);
       document.getElementById('statusBadge').textContent = 'Saved to Supabase';
-      return true;
+      return { saved: true };
     } catch (error) {
       document.getElementById('statusBadge').textContent = 'Save failed';
       console.warn(error);
-      return false;
+      return { saved: false, error };
+    } finally {
+      pendingSaves -= 1;
+      if (!pendingSaves) setDataControlsDisabled(false);
     }
   });
   return saveQueue;
 }
 
-function showSaveResult(saved, item) {
-  if (saved) {
+function setDataControlsDisabled(disabled) {
+  document.querySelectorAll('#customerForm button, #transactionForm button, .action-btn').forEach((button) => {
+    button.disabled = disabled;
+  });
+}
+
+function showSaveResult(result, item) {
+  if (result.saved) {
     showToast(`${item} saved`);
   } else {
-    showToast(`${item}: Supabase update failed; check the server connection`);
+    showToast(`${item} was not saved: ${result.error.message}`);
   }
 }
 
@@ -84,6 +198,7 @@ function setThemeFromPreference() {
 
 function bindEvents() {
   document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+  document.getElementById('signOutBtn').addEventListener('click', handleSignOut);
   document.getElementById('customerForm').addEventListener('submit', handleCustomerSubmit);
   document.getElementById('transactionForm').addEventListener('submit', handleTransactionSubmit);
   document.getElementById('resetCustomerBtn').addEventListener('click', resetCustomerForm);
@@ -151,7 +266,7 @@ function renderDashboard() {
 
 function renderCustomerFormOptions() {
   const select = document.getElementById('transactionCustomerId');
-  select.innerHTML = customers.map((customer) => `<option value="${customer.id}">${customer.name}</option>`).join('');
+  select.innerHTML = customers.map((customer) => `<option value="${customer.id}">${escapeHtml(customer.name)}</option>`).join('');
 }
 
 function renderCustomers(query = '') {
@@ -227,13 +342,15 @@ async function handleCustomerSubmit(event) {
     return;
   }
 
+  const previousCustomers = customers;
   customers = id
     ? updateCustomer(customers, { id, ...payload })
     : addCustomer(customers, payload);
-  const saved = await persistData();
+  const result = await persistData();
+  if (!result.saved) customers = previousCustomers;
   render();
-  resetCustomerForm();
-  showSaveResult(saved, 'Customer');
+  if (result.saved) resetCustomerForm();
+  showSaveResult(result, 'Customer');
 }
 
 async function handleTransactionSubmit(event) {
@@ -256,24 +373,32 @@ async function handleTransactionSubmit(event) {
     return;
   }
 
+  const previousTransactions = transactions;
   transactions = id
     ? updateTransaction(transactions, { id, ...payload })
     : addTransaction(transactions, payload);
-  const saved = await persistData();
+  const result = await persistData();
+  if (!result.saved) transactions = previousTransactions;
   render();
-  resetTransactionForm();
-  showSaveResult(saved, 'Transaction');
+  if (result.saved) resetTransactionForm();
+  showSaveResult(result, 'Transaction');
 }
 
 async function handleCustomerAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-customer') {
     if (!window.confirm('Delete this customer and all of their transactions?')) return;
+    const previousCustomers = customers;
+    const previousTransactions = transactions;
     customers = deleteCustomer(customers, id);
     transactions = transactions.filter((tx) => tx.customerId !== id);
-    const saved = await persistData();
+    const result = await persistData();
+    if (!result.saved) {
+      customers = previousCustomers;
+      transactions = previousTransactions;
+    }
     render();
-    showSaveResult(saved, 'Customer deleted');
+    showSaveResult(result, 'Customer deleted');
     return;
   }
 
@@ -292,10 +417,12 @@ async function handleTransactionAction(button) {
   const id = Number(button.dataset.id);
   if (button.dataset.action === 'delete-transaction') {
     if (!window.confirm('Delete this transaction?')) return;
+    const previousTransactions = transactions;
     transactions = deleteTransaction(transactions, id);
-    const saved = await persistData();
+    const result = await persistData();
+    if (!result.saved) transactions = previousTransactions;
     render();
-    showSaveResult(saved, 'Transaction deleted');
+    showSaveResult(result, 'Transaction deleted');
     return;
   }
 

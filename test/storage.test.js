@@ -1,72 +1,227 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { supabaseConfig } from '../js/supabase-config.js';
+import { getSession, signIn } from '../js/supabase.js';
 import { loadFromSupabase, saveToSupabase } from '../js/storage.js';
 
-test('loads customer and transaction data from Supabase through the API', async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    assert.equal(url, '/api/data');
-    return {
-      ok: true,
-      json: async () => ({ customers: [{ id: 1 }], transactions: [{ id: 2 }] }),
-    };
+const sessionKey = 'dealer-tracker-supabase-session';
+
+function makeResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => body === null ? '' : JSON.stringify(body),
   };
+}
+
+function setup(fetchStub, initialSession) {
+  const originalFetch = globalThis.fetch;
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const originalConfig = { ...supabaseConfig };
+  const values = new Map();
+  if (initialSession) values.set(sessionKey, JSON.stringify(initialSession));
+
+  Object.assign(supabaseConfig, {
+    url: 'https://test-project.supabase.co',
+    anonKey: 'test-publishable-key',
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    },
+  });
+  globalThis.fetch = fetchStub;
+
+  return () => {
+    globalThis.fetch = originalFetch;
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else delete globalThis.localStorage;
+    Object.assign(supabaseConfig, originalConfig);
+  };
+}
+
+function validSession(overrides = {}) {
+  return {
+    access_token: 'current-access-token',
+    refresh_token: 'current-refresh-token',
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'user-1', email: 'dealer@example.com' },
+    ...overrides,
+  };
+}
+
+test('loads customer and transaction data with the signed-in user token', async () => {
+  const requests = [];
+  const cleanup = setup(async (url, options) => {
+    requests.push({ url, options });
+    if (url.includes('/customers?')) {
+      return makeResponse([{ id: 1, name: 'Customer', created_date: '2025-01-01' }]);
+    }
+    return makeResponse([{ id: 2, customer_id: 1, type: 'Give', amount: '12.50' }]);
+  }, validSession());
 
   try {
     assert.deepEqual(await loadFromSupabase(), {
-      customers: [{ id: 1 }],
-      transactions: [{ id: 2 }],
+      customers: [{
+        id: 1,
+        name: 'Customer',
+        mobile: '',
+        address: '',
+        notes: '',
+        createdDate: '2025-01-01',
+      }],
+      transactions: [{
+        id: 2,
+        customerId: 1,
+        date: undefined,
+        type: 'Give',
+        amount: 12.5,
+        description: '',
+        createdAt: undefined,
+        updatedAt: undefined,
+      }],
       source: 'supabase',
     });
+    assert.equal(requests.length, 2);
+    for (const request of requests) {
+      assert.equal(request.options.headers.apikey, 'test-publishable-key');
+      assert.equal(request.options.headers.Authorization, 'Bearer current-access-token');
+    }
   } finally {
-    globalThis.fetch = originalFetch;
+    cleanup();
   }
 });
 
-test('surfaces the server error when the Supabase request fails', async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 500,
-    json: async () => ({ error: 'SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY is required' }),
+test('shows Supabase row-level security errors instead of reporting a successful load', async () => {
+  const cleanup = setup(async () => makeResponse({
+    message: 'new row violates row-level security policy',
+  }, 403), validSession());
+
+  try {
+    await assert.rejects(loadFromSupabase(), /Supabase request failed: new row violates row-level security policy/);
+  } finally {
+    cleanup();
+  }
+});
+
+test('reports missing public configuration before making a Supabase request', async () => {
+  let requestMade = false;
+  const cleanup = setup(async () => {
+    requestMade = true;
+    throw new Error('Unexpected request');
+  });
+  supabaseConfig.url = 'https://YOUR_PROJECT_REF.supabase.co';
+  supabaseConfig.anonKey = 'YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY';
+
+  try {
+    await assert.rejects(signIn('dealer@example.com', 'password123'), /Configure the Supabase project URL/);
+    assert.equal(requestMade, false);
+  } finally {
+    cleanup();
+  }
+});
+
+test('sign-in stores the Supabase session and sends the public API key', async () => {
+  let request;
+  const session = validSession({ expires_in: 3600, expires_at: undefined });
+  const cleanup = setup(async (url, options) => {
+    request = { url, options };
+    return makeResponse(session);
   });
 
   try {
+    const result = await signIn('dealer@example.com', 'password123');
+    assert.equal(request.url, 'https://test-project.supabase.co/auth/v1/token?grant_type=password');
+    assert.equal(request.options.headers.apikey, 'test-publishable-key');
+    assert.deepEqual(JSON.parse(request.options.body), {
+      email: 'dealer@example.com',
+      password: 'password123',
+    });
+    assert.equal(result.access_token, 'current-access-token');
+    assert.ok(globalThis.localStorage.getItem(sessionKey));
+  } finally {
+    cleanup();
+  }
+});
+
+test('concurrent expired-session requests share one token refresh', async () => {
+  let refreshCalls = 0;
+  const cleanup = setup(async (url) => {
+    if (url.includes('/auth/v1/token?grant_type=refresh_token')) {
+      refreshCalls += 1;
+      return makeResponse(validSession({
+        access_token: 'refreshed-access-token',
+        refresh_token: 'refreshed-refresh-token',
+        expires_in: 3600,
+        expires_at: undefined,
+      }));
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }, validSession({ expires_at: 0 }));
+
+  try {
+    const sessions = await Promise.all([getSession(), getSession()]);
+    assert.equal(refreshCalls, 1);
+    assert.equal(sessions[0].access_token, 'refreshed-access-token');
+    assert.equal(sessions[1].access_token, 'refreshed-access-token');
+  } finally {
+    cleanup();
+  }
+});
+
+test('saves all tracker data in one authenticated database transaction', async () => {
+  let request;
+  const customers = [{ id: 1, name: 'Customer', createdDate: '2025-01-01' }];
+  const transactions = [{ id: 2, customerId: 1, date: '2025-01-02', type: 'Give', amount: 12.5 }];
+  const cleanup = setup(async (url, options) => {
+    request = { url, options };
+    return makeResponse({ saved: true });
+  }, validSession());
+
+  try {
+    assert.deepEqual(await saveToSupabase(customers, transactions), { saved: true });
+    assert.equal(request.url, 'https://test-project.supabase.co/rest/v1/rpc/save_tracker_data');
+    assert.equal(request.options.method, 'POST');
+    assert.equal(request.options.headers.Authorization, 'Bearer current-access-token');
+    assert.deepEqual(JSON.parse(request.options.body), {
+      p_customers: [{
+        id: 1,
+        name: 'Customer',
+        mobile: '',
+        address: '',
+        notes: '',
+        created_date: '2025-01-01',
+      }],
+      p_transactions: [{
+        id: 2,
+        customer_id: 1,
+        date: '2025-01-02',
+        type: 'Give',
+        amount: 12.5,
+        description: '',
+        created_at: null,
+        updated_at: null,
+      }],
+    });
+  } finally {
+    cleanup();
+  }
+});
+
+test('rejects a save when Supabase denies it under row-level security', async () => {
+  const cleanup = setup(async () => makeResponse({
+    message: 'new row violates row-level security policy',
+  }, 403), validSession());
+
+  try {
     await assert.rejects(
-      loadFromSupabase(),
-      /Supabase request failed: SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY is required/,
+      saveToSupabase([], []),
+      /Supabase request failed: new row violates row-level security policy/,
     );
   } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('distinguishes an unavailable application server from a Supabase response error', async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
-
-  try {
-    await assert.rejects(loadFromSupabase(), /Could not reach the application server: Failed to fetch/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('saves customer and transaction data through the API', async () => {
-  const originalFetch = globalThis.fetch;
-  const payload = { customers: [{ id: 1 }], transactions: [{ id: 2 }] };
-  let request;
-  globalThis.fetch = async (url, options) => {
-    request = { url, options };
-    return { ok: true, text: async () => '{"saved":true}' };
-  };
-
-  try {
-    assert.deepEqual(await saveToSupabase(payload.customers, payload.transactions), { saved: true });
-    assert.equal(request.url, '/api/data');
-    assert.equal(request.options.method, 'POST');
-    assert.deepEqual(JSON.parse(request.options.body), payload);
-  } finally {
-    globalThis.fetch = originalFetch;
+    cleanup();
   }
 });
