@@ -338,7 +338,7 @@ function renderTransactions(query = '') {
 
 async function handleCustomerSubmit(event) {
   event.preventDefault();
-  const id = Number(document.getElementById('customerId').value);
+  const id = document.getElementById('customerId').value;
   const payload = {
     name: document.getElementById('customerName').value.trim(),
     mobile: document.getElementById('customerMobile').value.trim(),
@@ -368,9 +368,9 @@ async function handleCustomerSubmit(event) {
 
 async function handleTransactionSubmit(event) {
   event.preventDefault();
-  const id = Number(document.getElementById('transactionId').value);
+  const id = document.getElementById('transactionId').value;
   const payload = {
-    customerId: Number(document.getElementById('transactionCustomerId').value),
+    customerId: document.getElementById('transactionCustomerId').value,
     date: document.getElementById('transactionDate').value,
     type: document.getElementById('transactionType').value,
     amount: document.getElementById('transactionAmount').value,
@@ -398,7 +398,7 @@ async function handleTransactionSubmit(event) {
 }
 
 async function handleCustomerAction(button) {
-  const id = Number(button.dataset.id);
+  const id = button.dataset.id;
   if (button.dataset.action === 'delete-customer') {
     if (!window.confirm('Delete this customer and all of their transactions?')) return;
     const previousCustomers = customers;
@@ -427,7 +427,7 @@ async function handleCustomerAction(button) {
 }
 
 async function handleTransactionAction(button) {
-  const id = Number(button.dataset.id);
+  const id = button.dataset.id;
   if (button.dataset.action === 'delete-transaction') {
     if (!window.confirm('Delete this transaction?')) return;
     const previousTransactions = transactions;

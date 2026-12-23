@@ -33,7 +33,7 @@ export function getTransactionSummary(transactions) {
 export function filterTransactions(transactions, query, customerId) {
   return transactions.filter((tx) => {
     const matchesQuery = !query || [tx.description, tx.type].some((value) => (value || '').toLowerCase().includes(query.toLowerCase()));
-    const matchesCustomer = !customerId || tx.customerId === Number(customerId);
+    const matchesCustomer = !customerId || tx.customerId === customerId;
     return matchesQuery && matchesCustomer;
   });
 }

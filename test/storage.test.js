@@ -48,7 +48,7 @@ function validSession(overrides = {}) {
     access_token: 'current-access-token',
     refresh_token: 'current-refresh-token',
     expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: 'user-1', email: 'dealer@example.com' },
+    user: { id: 'f2c46f90-e26a-4653-81ca-14125ed191a9', email: 'dealer@example.com' },
     ...overrides,
   };
 }
@@ -58,15 +58,20 @@ test('loads customer and transaction data with the signed-in user token', async 
   const cleanup = setup(async (url, options) => {
     requests.push({ url, options });
     if (url.includes('/customers?')) {
-      return makeResponse([{ id: 1, name: 'Customer', created_date: '2025-01-01' }]);
+      return makeResponse([{ id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f', name: 'Customer', created_date: '2025-01-01' }]);
     }
-    return makeResponse([{ id: 2, customer_id: 1, type: 'Give', amount: '12.50' }]);
+    return makeResponse([{
+      id: '3de30d7a-f710-4362-8e91-547f6d1dd1d2',
+      customer_id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
+      type: 'Give',
+      amount: '12.50',
+    }]);
   }, validSession());
 
   try {
     assert.deepEqual(await loadFromSupabase(), {
       customers: [{
-        id: 1,
+        id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
         name: 'Customer',
         mobile: '',
         address: '',
@@ -74,8 +79,8 @@ test('loads customer and transaction data with the signed-in user token', async 
         createdDate: '2025-01-01',
       }],
       transactions: [{
-        id: 2,
-        customerId: 1,
+        id: '3de30d7a-f710-4362-8e91-547f6d1dd1d2',
+        customerId: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
         date: undefined,
         type: 'Give',
         amount: 12.5,
@@ -117,7 +122,7 @@ test('explains how to resolve a missing Supabase save function', async () => {
   try {
     await assert.rejects(
       saveToSupabase([], []),
-      /Supabase cannot find the save function\. Apply migrations 001 and 002/,
+      /Supabase cannot find the save function\. Apply migrations 001, 002, and 003/,
     );
   } finally {
     cleanup();
@@ -191,8 +196,18 @@ test('concurrent expired-session requests share one token refresh', async () => 
 
 test('saves all tracker data in one authenticated database transaction', async () => {
   let request;
-  const customers = [{ id: 1, name: 'Customer', createdDate: '2025-01-01' }];
-  const transactions = [{ id: 2, customerId: 1, date: '2025-01-02', type: 'Give', amount: 12.5 }];
+  const customers = [{
+    id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
+    name: 'Customer',
+    createdDate: '2025-01-01',
+  }];
+  const transactions = [{
+    id: '3de30d7a-f710-4362-8e91-547f6d1dd1d2',
+    customerId: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
+    date: '2025-01-02',
+    type: 'Give',
+    amount: 12.5,
+  }];
   const cleanup = setup(async (url, options) => {
     request = { url, options };
     return makeResponse({ saved: true });
@@ -205,7 +220,7 @@ test('saves all tracker data in one authenticated database transaction', async (
     assert.equal(request.options.headers.Authorization, 'Bearer current-access-token');
     assert.deepEqual(JSON.parse(request.options.body), {
       p_customers: [{
-        id: 1,
+        id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
         name: 'Customer',
         mobile: '',
         address: '',
@@ -213,8 +228,8 @@ test('saves all tracker data in one authenticated database transaction', async (
         created_date: '2025-01-01',
       }],
       p_transactions: [{
-        id: 2,
-        customer_id: 1,
+        id: '3de30d7a-f710-4362-8e91-547f6d1dd1d2',
+        customer_id: '5a8f3f16-0c67-4d32-8aa8-a9ee47d0389f',
         date: '2025-01-02',
         type: 'Give',
         amount: 12.5,
