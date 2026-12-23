@@ -15,7 +15,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - PDF reports use the browser print dialog, so exporting does not require third-party scripts
 
 ## Supabase setup
-1. Apply `supabase/migrations/001_create_tracker_tables.sql`, then `supabase/migrations/002_auth_and_user_data.sql` in the Supabase SQL editor.
+1. Apply `supabase/migrations/001_create_tracker_tables.sql`, `supabase/migrations/002_auth_and_user_data.sql`, and `supabase/migrations/003_use_uuid_record_ids.sql` in order in the Supabase SQL editor. Migration 003 preserves existing customer and transaction rows while converting record IDs and their relationship to UUIDs.
 2. In Supabase Auth settings, enable Email provider sign-up and set the Site URL and redirect allow-list to `https://vetrivel984.github.io/DealerTransactionTracker/`. Email confirmation may remain enabled.
 3. Set your Supabase project URL and **publishable/anon key** in `js/supabase-config.js`. These values are public in a static site; never use a service-role key there. Row-level security in migration 002 protects each account's data.
 4. Enable GitHub Pages for the `main` branch and `/` directory. The app connects directly to Supabase; GitHub Pages cannot run `server.js`.
@@ -23,7 +23,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 
 Only the Supabase authentication session and UI theme preference are kept in browser storage; customer and transaction records are read from and saved to Supabase.
 
-If sign-in works but saving reports `PGRST202`, migration 002 (which adds the atomic save function and per-user policies) has not been applied or the Supabase schema cache has not reloaded yet.
+If sign-in works but saving reports `PGRST202`, migrations 002 and 003 (which add the atomic save function and UUID record IDs) may not have been applied, or the Supabase schema cache has not reloaded yet.
 
 Migration 002 replaces existing policies on `customers` and `transactions` with per-user policies. Existing rows have no owner and remain inaccessible until assigned. To retain existing Supabase rows, use the SQL editor after creating an account and replace the UUID below with that account's ID from **Authentication → Users**:
 ```sql
