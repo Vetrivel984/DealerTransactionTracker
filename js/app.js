@@ -50,7 +50,7 @@ async function startApp(session) {
     customers = data.customers;
     transactions = data.transactions;
     document.getElementById('accountEmail').textContent = session.user?.email || '';
-    document.getElementById('statusBadge').textContent = 'Supabase';
+    setStatus('connected', 'Connected');
     document.getElementById('authPanel').hidden = true;
     document.querySelector('.app-shell').hidden = false;
     if (!appEventsBound) {
@@ -107,13 +107,13 @@ function toggleAuthMode() {
 
 function updateAuthMode() {
   const signUpMode = authMode === 'sign-up';
-  document.getElementById('authTitle').textContent = signUpMode ? 'Create your account' : 'Sign in to Dealer Tracker';
+  document.getElementById('authTitle').textContent = signUpMode ? 'Create your account' : 'Welcome back';
   document.getElementById('authDescription').textContent = signUpMode
-    ? 'Create a Supabase account to securely store your tracker data.'
-    : 'Use your Supabase account to securely access your customer and transaction data.';
+    ? 'Create a secure account for your customer and transaction records.'
+    : 'Sign in to securely access your customers and transactions.';
   document.getElementById('authPassword').autocomplete = signUpMode ? 'new-password' : 'current-password';
   document.getElementById('authSubmit').textContent = signUpMode ? 'Create Account' : 'Sign In';
-  document.getElementById('authModeToggle').textContent = signUpMode ? 'Already have an account? Sign in' : 'Create an account';
+  document.getElementById('authModeToggle').textContent = signUpMode ? 'Already have an account? Sign in' : 'New here? Create an account';
   document.getElementById('authMessage').textContent = '';
 }
 
@@ -145,13 +145,13 @@ function persistData() {
   pendingSaves += 1;
   setDataControlsDisabled(true);
   saveQueue = saveQueue.then(async () => {
-    document.getElementById('statusBadge').textContent = 'Saving…';
+    setStatus('saving', 'Saving');
     try {
       await saveToSupabase(customers, transactions);
-      document.getElementById('statusBadge').textContent = 'Saved to Supabase';
+      setStatus('connected', 'All changes saved');
       return { saved: true };
     } catch (error) {
-      document.getElementById('statusBadge').textContent = 'Save failed';
+      setStatus('error', 'Save failed');
       console.warn(error);
       return { saved: false, error };
     } finally {
@@ -176,6 +176,12 @@ function showSaveResult(result, item) {
   }
 }
 
+function setStatus(state, text) {
+  const badge = document.getElementById('statusBadge');
+  badge.dataset.state = state;
+  document.getElementById('statusText').textContent = text;
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -189,7 +195,7 @@ function escapeHtml(value) {
 function setThemeFromPreference() {
   if (localStorage.getItem('dealer-theme') === 'dark') {
     document.body.classList.add('dark');
-    document.getElementById('themeToggle').textContent = '☀️ Light Mode';
+    document.getElementById('themeToggle').textContent = '☼';
   }
   if (!document.getElementById('transactionDate').value) {
     document.getElementById('transactionDate').value = new Date().toISOString().slice(0, 10);
@@ -198,6 +204,7 @@ function setThemeFromPreference() {
 
 function bindEvents() {
   document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+  document.querySelectorAll('[data-view-link]').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.viewLink)));
   document.getElementById('signOutBtn').addEventListener('click', handleSignOut);
   document.getElementById('customerForm').addEventListener('submit', handleCustomerSubmit);
   document.getElementById('transactionForm').addEventListener('submit', handleTransactionSubmit);
@@ -232,14 +239,19 @@ function setView(view) {
   document.querySelectorAll('.nav-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
   Object.entries(views).forEach(([name, el]) => el.classList.toggle('active', name === view));
   document.getElementById('pageTitle').textContent = view.charAt(0).toUpperCase() + view.slice(1);
-  document.getElementById('pageSubtitle').textContent = view === 'dashboard' ? 'Overview of your business transactions' : `Manage ${view}`;
+  document.getElementById('pageSubtitle').textContent = {
+    dashboard: 'A clear view of what’s given, received, and outstanding.',
+    customers: 'Manage the people and businesses you work with.',
+    transactions: 'Keep every payment and credit in your records.',
+    reports: 'Review and export your business activity.',
+  }[view];
 }
 
 function toggleTheme() {
   document.body.classList.toggle('dark');
   localStorage.setItem('dealer-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
   const toggle = document.getElementById('themeToggle');
-  toggle.textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
+  toggle.textContent = document.body.classList.contains('dark') ? '☼' : '◐';
 }
 
 function render() {
@@ -258,6 +270,7 @@ function renderDashboard() {
 
   const recent = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
   const body = document.getElementById('recentTransactionsBody');
+  document.getElementById('recentTransactionsEmpty').hidden = recent.length > 0;
   body.innerHTML = recent.map((tx) => {
     const customer = customers.find((item) => item.id === tx.customerId);
     return `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(customer?.name || 'Unknown')}</td><td><span class="type-pill ${tx.type === 'Give' ? 'give' : 'got'}">${escapeHtml(tx.type)}</span></td><td>₹${Number(tx.amount).toLocaleString('en-IN')}</td><td>${escapeHtml(tx.description)}</td></tr>`;
@@ -454,7 +467,7 @@ async function refreshReportData() {
   const data = await loadFromSupabase();
   customers = data.customers;
   transactions = data.transactions;
-  document.getElementById('statusBadge').textContent = 'Supabase';
+  setStatus('connected', 'Connected');
   render();
 }
 
@@ -468,7 +481,7 @@ async function generateReport(type) {
     showToast(`${type} report generated`);
     return true;
   } catch (error) {
-    document.getElementById('statusBadge').textContent = 'Supabase unavailable';
+    setStatus('error', 'Connection issue');
     showToast(`Could not retrieve report data: ${error.message}`);
     return false;
   }
@@ -512,6 +525,11 @@ async function exportPdf(type) {
     downloadPdfReport(transactions, customers, reportType, reportName, selectedDate);
     showToast(`${reportType} PDF exported successfully`);
   } catch (error) {
+    if (error.message.includes('PDF library is unavailable')) {
+      window.print();
+      showToast('Choose “Save as PDF” in the print dialog to download this report.');
+      return;
+    }
     console.error('PDF export error:', error);
     showToast('Error exporting PDF: ' + error.message);
   }
@@ -519,9 +537,10 @@ async function exportPdf(type) {
 
 function showToast(message) {
   const toast = document.getElementById('toast');
+  clearTimeout(showToast.timeout);
   toast.textContent = message;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2200);
+  showToast.timeout = setTimeout(() => toast.classList.remove('show'), 6000);
 }
 
 init();

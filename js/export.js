@@ -9,8 +9,20 @@ export function downloadTextReport(reportText, filename) {
   URL.revokeObjectURL(link.href);
 }
 
+function formatCsvValue(value) {
+  let text = String(value ?? '');
+  if (typeof value === 'string' && /^[\u0000-\u0020]*[=+\-@]/.test(value)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+export function serializeCsvRows(rows) {
+  return rows.map((row) => row.map(formatCsvValue).join(',')).join('\n');
+}
+
 export function downloadCsvReport(rows, filename) {
-  const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const csv = serializeCsvRows(rows);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

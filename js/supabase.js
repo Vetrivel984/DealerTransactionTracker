@@ -62,8 +62,19 @@ async function readResponse(response) {
   }
 
   if (!response.ok) {
-    const message = body?.msg || body?.message || body?.error_description || body?.error || `HTTP ${response.status}`;
-    throw new Error(`Supabase request failed: ${message}`);
+    const code = body?.code;
+    let message = body?.msg || body?.message || body?.error_description || body?.error || `HTTP ${response.status}`;
+    if (code === 'PGRST202') {
+      message = 'Supabase cannot find the save function. Apply migrations 001 and 002 in the Supabase SQL Editor, then retry.';
+    } else if (code === 'PGRST204' || code === 'PGRST205' || code === '42P01' || code === '42703') {
+      message = 'The Supabase database schema is missing or outdated. Apply migrations 001 and 002, then retry.';
+    } else if (code === '42501') {
+      message = 'Supabase denied this database operation. Verify migration 002 and the signed-in user’s row-level security permissions.';
+    } else if (code === '23503') {
+      message = 'This transaction refers to a customer that is not in your account. Refresh the page and try again.';
+    }
+    const details = [body?.details, body?.hint].filter(Boolean);
+    throw new Error(`Supabase request failed${code ? ` (${code})` : ''}: ${message}${details.length ? ` — ${details.join(' ')}` : ''}`);
   }
   return body;
 }
