@@ -1,4 +1,4 @@
 export const supabaseConfig = {
-  url: 'https://YOUR_PROJECT_REF.supabase.co',
-  anonKey: 'YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY',
+  url: 'https://annmkzwryslnbzeybcqs.supabase.co',
+  anonKey: 'sb_publishable_-fu8_D-uBsmX67CUqybxFQ_JjXlXZms',
 };
