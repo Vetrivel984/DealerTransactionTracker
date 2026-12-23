@@ -107,6 +107,23 @@ test('shows Supabase row-level security errors instead of reporting a successful
   }
 });
 
+test('explains how to resolve a missing Supabase save function', async () => {
+  const cleanup = setup(async () => makeResponse({
+    code: 'PGRST202',
+    message: 'Could not find the function public.save_tracker_data',
+    hint: 'Apply the database migration.',
+  }, 404), validSession());
+
+  try {
+    await assert.rejects(
+      saveToSupabase([], []),
+      /Supabase cannot find the save function\. Apply migrations 001 and 002/,
+    );
+  } finally {
+    cleanup();
+  }
+});
+
 test('reports missing public configuration before making a Supabase request', async () => {
   let requestMade = false;
   const cleanup = setup(async () => {

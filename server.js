@@ -23,11 +23,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  let filePath = req.url === '/' ? '/index.html' : req.url;
+  const requestPath = new URL(req.url, 'http://localhost').pathname;
+  let filePath = requestPath === '/' ? '/index.html' : requestPath;
   filePath = path.normalize(filePath).replace(/^\/+/, '');
   const resolvedPath = path.join(rootDir, filePath);
+  const relativePath = path.relative(rootDir, resolvedPath);
 
-  if (!resolvedPath.startsWith(rootDir)) {
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

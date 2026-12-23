@@ -12,6 +12,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Stores customers and transactions in Supabase
 - Saves customer and transaction changes to Supabase and refreshes from the database before generating or exporting reports
 - Customer and transaction records are stored only in Supabase, not in local JSON files or browser storage
+- PDF reports use the browser print dialog, so exporting does not require third-party scripts
 
 ## Supabase setup
 1. Apply `supabase/migrations/001_create_tracker_tables.sql`, then `supabase/migrations/002_auth_and_user_data.sql` in the Supabase SQL editor.
@@ -21,6 +22,8 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 5. Open the published app, create an account, confirm the email if prompted, and sign in.
 
 Only the Supabase authentication session and UI theme preference are kept in browser storage; customer and transaction records are read from and saved to Supabase.
+
+If sign-in works but saving reports `PGRST202`, migration 002 (which adds the atomic save function and per-user policies) has not been applied or the Supabase schema cache has not reloaded yet.
 
 Migration 002 replaces existing policies on `customers` and `transactions` with per-user policies. Existing rows have no owner and remain inaccessible until assigned. To retain existing Supabase rows, use the SQL editor after creating an account and replace the UUID below with that account's ID from **Authentication → Users**:
 ```sql

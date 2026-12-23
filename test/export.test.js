@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadPdfReport } from '../js/export.js';
+import { downloadPdfReport, serializeCsvRows } from '../js/export.js';
+
+test('neutralizes spreadsheet formulas in exported text fields', () => {
+  assert.equal(
+    serializeCsvRows([
+      ['Name', 'Description', 'Amount'],
+      ['=1+1', '\t@SUM(1,2)', -12.5],
+      ['  +cmd', '\r-HYPERLINK("https://example.com")', 0],
+    ]),
+    '"Name","Description","Amount"\n"\'=1+1","\'\t@SUM(1,2)","-12.5"\n"\'  +cmd","\'\r-HYPERLINK(""https://example.com"")","0"',
+  );
+});
 
 test('creates a PDF using the jsPDF browser namespace and selected report date', () => {
   let savedFilename;

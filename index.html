@@ -4,80 +4,116 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dealer Transaction Tracker</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <section id="authPanel" class="auth-panel" aria-labelledby="authTitle">
-      <div class="auth-card">
-        <h1 id="authTitle">Sign in to Dealer Tracker</h1>
-        <p id="authDescription">Use your Supabase account to securely access your customer and transaction data.</p>
-        <form id="authForm" class="auth-form">
-          <label>
-            Email
-            <input id="authEmail" type="email" autocomplete="email" required />
-          </label>
-          <label>
-            Password
-            <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required />
-          </label>
-          <button id="authSubmit" type="submit" class="primary-btn">Sign In</button>
-        </form>
-        <button id="authModeToggle" type="button" class="text-btn">Create an account</button>
-        <button id="authRetry" type="button" class="primary-btn" hidden>Retry data connection</button>
-        <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+      <div class="auth-layout">
+        <div class="auth-intro">
+          <div class="brand-mark" aria-hidden="true">D</div>
+          <p class="eyebrow">DEALER TRANSACTION TRACKER</p>
+          <h1>Clear accounts.<br />Better business.</h1>
+          <p>Keep every customer balance and transaction clear, organized, and securely synced to your database.</p>
+          <div class="auth-points">
+            <span><i aria-hidden="true">✓</i> Live Supabase sync</span>
+            <span><i aria-hidden="true">✓</i> Private to your account</span>
+            <span><i aria-hidden="true">✓</i> Reports ready when you are</span>
+          </div>
+        </div>
+        <div class="auth-card">
+          <p class="eyebrow">YOUR WORKSPACE</p>
+          <h2 id="authTitle">Welcome back</h2>
+          <p id="authDescription">Sign in to securely access your customers and transactions.</p>
+          <form id="authForm" class="auth-form">
+            <label>
+              Email address
+              <input id="authEmail" type="email" autocomplete="email" placeholder="you@business.com" required />
+            </label>
+            <label>
+              Password
+              <input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required />
+            </label>
+            <button id="authSubmit" type="submit" class="primary-btn">Sign In</button>
+          </form>
+          <button id="authModeToggle" type="button" class="text-btn">New here? Create an account</button>
+          <button id="authRetry" type="button" class="primary-btn" hidden>Retry data connection</button>
+          <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
     <div class="app-shell" hidden>
       <aside class="sidebar">
         <div class="brand">
+          <div class="brand-mark" aria-hidden="true">D</div>
           <h1>Dealer Tracker</h1>
-          <p>Give & Get Amount Tracker</p>
+          <p>Accounts, made clear</p>
         </div>
         <nav>
-          <button class="nav-btn active" data-view="dashboard"><span>◫</span> Dashboard</button>
-          <button class="nav-btn" data-view="customers"><span>◎</span> Customers</button>
-          <button class="nav-btn" data-view="transactions"><span>⇄</span> Transactions</button>
-          <button class="nav-btn" data-view="reports"><span>▤</span> Reports</button>
+          <button class="nav-btn active" data-view="dashboard"><span aria-hidden="true">⌂</span> Overview</button>
+          <button class="nav-btn" data-view="customers"><span aria-hidden="true">♙</span> Customers</button>
+          <button class="nav-btn" data-view="transactions"><span aria-hidden="true">↔</span> Transactions</button>
+          <button class="nav-btn" data-view="reports"><span aria-hidden="true">▤</span> Reports</button>
         </nav>
+        <div class="sidebar-footer">
+          <span class="sidebar-sync-dot"></span>
+          <span>Private workspace</span>
+          <small>Protected by Supabase</small>
+        </div>
       </aside>
 
       <main class="main-content">
         <header class="topbar">
           <div>
-            <h2 id="pageTitle">Dashboard</h2>
-            <p id="pageSubtitle">Overview of your business transactions</p>
+            <p class="eyebrow">YOUR BUSINESS AT A GLANCE</p>
+            <h2 id="pageTitle">Overview</h2>
+            <p id="pageSubtitle">A clear view of what’s given, received, and outstanding.</p>
           </div>
           <div class="topbar-actions">
             <span id="accountEmail" class="account-email"></span>
-            <button id="themeToggle" class="ghost-btn">🌙 Dark Mode</button>
-            <button id="signOutBtn" class="ghost-btn">Sign Out</button>
-            <div id="statusBadge" class="status-badge">Ready</div>
+            <button id="themeToggle" class="ghost-btn" aria-label="Toggle color theme">◐</button>
+            <button id="signOutBtn" class="ghost-btn">Sign out</button>
+            <div id="statusBadge" class="status-badge" role="status" aria-live="polite" data-state="connected"><span class="status-dot"></span><span id="statusText">Connected</span></div>
           </div>
         </header>
 
         <section id="dashboard" class="view active">
+          <div class="welcome-banner">
+            <div>
+              <p class="eyebrow">ACCOUNT OVERVIEW</p>
+              <h3>Every balance, in one place.</h3>
+              <p>Track customer activity and keep your records up to date.</p>
+            </div>
+            <span class="welcome-art" aria-hidden="true">₹</span>
+          </div>
           <div class="stats-grid">
             <article class="card stat-card">
-              <h3>Total Customers</h3>
+              <div class="stat-heading"><span class="stat-icon customers-icon">♙</span><h3>Total customers</h3></div>
               <p id="totalCustomers">0</p>
+              <small>In your workspace</small>
             </article>
             <article class="card stat-card">
-              <h3>Total Given</h3>
+              <div class="stat-heading"><span class="stat-icon given-icon">↗</span><h3>Total given</h3></div>
               <p id="totalGiven">0</p>
+              <small>Credit extended</small>
             </article>
             <article class="card stat-card">
-              <h3>Total Received</h3>
+              <div class="stat-heading"><span class="stat-icon received-icon">↙</span><h3>Total received</h3></div>
               <p id="totalReceived">0</p>
+              <small>Payments received</small>
             </article>
-            <article class="card stat-card">
-              <h3>Net Balance</h3>
+            <article class="card stat-card balance-card">
+              <div class="stat-heading"><span class="stat-icon balance-icon">₹</span><h3>Net balance</h3></div>
               <p id="netBalance">0</p>
+              <small>Given minus received</small>
             </article>
           </div>
-          <div class="card">
+          <div class="card table-card">
             <div class="section-header">
-              <h3>Recent Transactions</h3>
+              <div><p class="eyebrow">LATEST ACTIVITY</p><h3>Recent transactions</h3></div>
+              <button class="section-link" data-view-link="transactions">View all <span aria-hidden="true">→</span></button>
             </div>
             <table>
               <thead>
@@ -91,13 +127,14 @@
               </thead>
               <tbody id="recentTransactionsBody"></tbody>
             </table>
+            <p id="recentTransactionsEmpty" class="empty-state" hidden>No transactions yet. Add a customer and record your first transaction.</p>
           </div>
         </section>
 
         <section id="customers" class="view">
           <div class="card form-card">
             <div class="section-header">
-              <h3>Add / Edit Customer</h3>
+              <div><p class="eyebrow">CUSTOMER DETAILS</p><h3>Add or edit customer</h3></div>
             </div>
             <form id="customerForm" class="stack-form">
               <input type="hidden" id="customerId" />
@@ -126,8 +163,8 @@
 
           <div class="card list-card">
             <div class="section-header">
-              <h3>Customers</h3>
-              <input type="search" id="customerSearch" placeholder="Search customer" />
+              <div><p class="eyebrow">YOUR CONTACTS</p><h3>Customers</h3></div>
+              <input type="search" id="customerSearch" placeholder="Search customers" aria-label="Search customers" />
             </div>
             <table>
               <thead>
@@ -148,7 +185,7 @@
         <section id="transactions" class="view">
           <div class="card form-card">
             <div class="section-header">
-              <h3>Add / Edit Transaction</h3>
+              <div><p class="eyebrow">RECORD ACTIVITY</p><h3>Add or edit transaction</h3></div>
             </div>
             <form id="transactionForm" class="stack-form">
               <input type="hidden" id="transactionId" />
@@ -184,8 +221,8 @@
 
           <div class="card list-card">
             <div class="section-header">
-              <h3>Transaction History</h3>
-              <input type="search" id="transactionSearch" placeholder="Search" />
+              <div><p class="eyebrow">ACCOUNT ACTIVITY</p><h3>Transaction history</h3></div>
+              <input type="search" id="transactionSearch" placeholder="Search transactions" aria-label="Search transactions" />
             </div>
             <table>
               <thead>
@@ -207,13 +244,13 @@
         <section id="reports" class="view">
           <div class="card">
             <div class="section-header">
-              <h3>Reports</h3>
+              <div><p class="eyebrow">YOUR NUMBERS, ORGANIZED</p><h3>Reports</h3></div>
             </div>
             <div class="report-grid">
               <div class="report-box">
                 <h4>Daily Report</h4>
-                <label for="dailyReportDate" style="display:block; margin-bottom:8px; font-size:0.9rem;">Select date</label>
-                <input type="date" id="dailyReportDate" style="width:100%; margin-bottom:10px;" />
+                <label for="dailyReportDate" class="report-date-label">Select date</label>
+                <input type="date" id="dailyReportDate" class="report-date-input" />
                 <button data-report="daily" data-export-pdf="daily" class="primary-btn">Generate PDF</button>
                 <button data-report="daily" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
@@ -233,7 +270,7 @@
                 <button data-report="full" data-download="csv" class="ghost-btn">Export Excel</button>
               </div>
             </div>
-            <p style="margin-top: 8px; color: var(--muted);">Choose a report period and download that period directly.</p>
+            <p class="report-period-note">Choose a report period and download that period directly.</p>
             <div id="reportOutput" class="report-output"></div>
           </div>
         </section>
@@ -241,8 +278,6 @@
     </div>
 
     <div id="toast" class="toast"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>
