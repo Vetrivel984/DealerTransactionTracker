@@ -11,6 +11,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Dark mode
 - Stores customers and transactions in Supabase
 - Saves customer and transaction changes to Supabase and refreshes from the database before generating or exporting reports
+- Customer and transaction records are stored only in Supabase, not in local JSON files or browser storage
 
 ## Supabase setup
 1. Apply `supabase/migrations/001_create_tracker_tables.sql`, then `supabase/migrations/002_auth_and_user_data.sql` in the Supabase SQL editor.
@@ -18,6 +19,8 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 3. Set your Supabase project URL and **publishable/anon key** in `js/supabase-config.js`. These values are public in a static site; never use a service-role key there. Row-level security in migration 002 protects each account's data.
 4. Enable GitHub Pages for the `main` branch and `/` directory. The app connects directly to Supabase; GitHub Pages cannot run `server.js`.
 5. Open the published app, create an account, confirm the email if prompted, and sign in.
+
+Only the Supabase authentication session and UI theme preference are kept in browser storage; customer and transaction records are read from and saved to Supabase.
 
 Migration 002 replaces existing policies on `customers` and `transactions` with per-user policies. Existing rows have no owner and remain inaccessible until assigned. To retain existing Supabase rows, use the SQL editor after creating an account and replace the UUID below with that account's ID from **Authentication → Users**:
 ```sql
