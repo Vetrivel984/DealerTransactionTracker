@@ -1,7 +1,7 @@
 import { addCustomer, updateCustomer, deleteCustomer, searchCustomers, getCustomerBalance } from './customer.js';
 import { addTransaction, updateTransaction, deleteTransaction, getTransactionSummary, filterTransactions } from './transaction.js';
 import { buildReport, filterTransactionsByPeriod } from './report.js';
-import { loadFromJson, saveToStorage, saveToJson } from './storage.js';
+import { loadFromSupabase, saveToSupabase } from './storage.js';
 import { downloadCsvReport, downloadTextReport, downloadPdfReport } from './export.js';
 
 let customers = [];
@@ -24,10 +24,15 @@ const views = {
 };
 
 async function init() {
-  const data = await loadFromJson();
-  customers = data.customers;
-  transactions = data.transactions;
-  document.getElementById('statusBadge').textContent = data.source === 'local' ? 'Local backup' : 'JSON file';
+  try {
+    const data = await loadFromSupabase();
+    customers = data.customers;
+    transactions = data.transactions;
+    document.getElementById('statusBadge').textContent = 'Supabase';
+  } catch (error) {
+    document.getElementById('statusBadge').textContent = 'Supabase unavailable';
+    showToast(error.message);
+  }
   bindEvents();
   render();
   setThemeFromPreference();
@@ -37,14 +42,8 @@ function persistData() {
   saveQueue = saveQueue.then(async () => {
     document.getElementById('statusBadge').textContent = 'Saving…';
     try {
-      saveToStorage(customers, transactions);
-    } catch (error) {
-      console.warn('Could not save browser storage:', error);
-    }
-
-    try {
-      await saveToJson(customers, transactions);
-      document.getElementById('statusBadge').textContent = 'Saved to JSON';
+      await saveToSupabase(customers, transactions);
+      document.getElementById('statusBadge').textContent = 'Saved to Supabase';
       return true;
     } catch (error) {
       document.getElementById('statusBadge').textContent = 'Save failed';
@@ -59,7 +58,7 @@ function showSaveResult(saved, item) {
   if (saved) {
     showToast(`${item} saved`);
   } else {
-    showToast(`${item}: JSON file update failed; check the server connection`);
+    showToast(`${item}: Supabase update failed; check the server connection`);
   }
 }
 
@@ -101,9 +100,15 @@ function bindEvents() {
   document.getElementById('dailyReportDate').addEventListener('change', (event) => {
     currentReportDate = event.target.value;
   });
-  document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => generateReport(button.dataset.report)));
-  document.querySelectorAll('[data-download]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.download, button.dataset.report)));
-  document.querySelectorAll('[data-export-pdf]').forEach((button) => button.addEventListener('click', () => exportPdf(button.dataset.exportPdf)));
+  document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => {
+    if (button.dataset.exportPdf) {
+      exportPdf(button.dataset.exportPdf);
+    } else if (button.dataset.download) {
+      exportReport(button.dataset.download, button.dataset.report);
+    } else {
+      generateReport(button.dataset.report);
+    }
+  }));
   document.querySelectorAll('[data-export]').forEach((button) => button.addEventListener('click', () => exportReport(button.dataset.export)));
 }
 
@@ -317,20 +322,36 @@ function resetTransactionForm() {
   document.getElementById('transactionDate').value = new Date().toISOString().slice(0, 10);
 }
 
-function generateReport(type) {
-  currentReportType = type;
-  currentReportDate = type === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
-  currentReportText = buildReport(transactions, customers, type, currentReportDate);
-  document.getElementById('reportOutput').textContent = currentReportText;
-  showToast(`${type} report generated`);
+async function refreshReportData() {
+  await saveQueue;
+  const data = await loadFromSupabase();
+  customers = data.customers;
+  transactions = data.transactions;
+  document.getElementById('statusBadge').textContent = 'Supabase';
+  render();
 }
 
-function exportReport(format, type = currentReportType || 'full') {
+async function generateReport(type) {
+  currentReportType = type;
+  currentReportDate = type === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
+  try {
+    await refreshReportData();
+    currentReportText = buildReport(transactions, customers, type, currentReportDate);
+    document.getElementById('reportOutput').textContent = currentReportText;
+    showToast(`${type} report generated`);
+    return true;
+  } catch (error) {
+    document.getElementById('statusBadge').textContent = 'Supabase unavailable';
+    showToast(`Could not retrieve report data: ${error.message}`);
+    return false;
+  }
+}
+
+async function exportReport(format, type = currentReportType || 'full') {
   const reportType = type || currentReportType || 'full';
   const selectedDate = reportType === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
-  if (!currentReportText || currentReportType !== reportType || (reportType === 'daily' && currentReportDate !== selectedDate)) {
-    generateReport(reportType);
-  }
+  currentReportDate = selectedDate;
+  if (!await generateReport(reportType)) return;
 
   const reportName = `${reportType}-report`;
   const reportTransactions = filterTransactionsByPeriod(transactions, reportType, new Date(), selectedDate);
@@ -353,10 +374,12 @@ function exportReport(format, type = currentReportType || 'full') {
   showToast(`${reportType} PDF exported`);
 }
 
-function exportPdf(type) {
+async function exportPdf(type) {
   const reportType = type || currentReportType || 'full';
   const selectedDate = reportType === 'daily' ? currentReportDate || document.getElementById('dailyReportDate').value : '';
-  
+  currentReportDate = selectedDate;
+  if (!await generateReport(reportType)) return;
+
   try {
     const reportName = `${reportType}-report`;
     downloadPdfReport(transactions, customers, reportType, reportName, selectedDate);

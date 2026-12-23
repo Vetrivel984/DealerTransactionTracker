@@ -1,6 +1,6 @@
 # Dealer Transaction Tracker
 
-A lightweight, responsive web app for tracking customer debit and credit transactions with JSON file persistence and reporting.
+A lightweight, responsive web app for tracking customer debit and credit transactions with Supabase persistence and reporting.
 
 ## Features
 - Dashboard summary cards
@@ -9,7 +9,17 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 - Reports
 - Responsive UI
 - Dark mode
-- Loads and saves customers and transactions from `data/dealer-data.json` (with localStorage backup)
+- Stores customers and transactions in Supabase
+- Saves customer and transaction changes to Supabase and refreshes from the database before generating or exporting reports
+
+## Supabase setup
+1. Create a database migration from `supabase/migrations/001_create_tracker_tables.sql`.
+2. Set `SUPABASE_URL` and a server-side key:
+   ```bash
+   export SUPABASE_URL=https://annmkzwryslnbzeybcqs.supabase.co
+   export SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   ```
+   Do not expose the service-role key in browser code.
 
 ## Run locally
 1. Start the local server:
@@ -18,7 +28,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
    ```
 2. Visit http://localhost:3000
 
-Keep the server running while using the app so saves update `data/dealer-data.json`. If the JSON API is unavailable, the app uses the browser's localStorage backup and displays that status.
+Keep the server running while using the app so saves update Supabase.
 
 ## Project structure
 - index.html

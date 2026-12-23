@@ -1,47 +1,25 @@
-const STORAGE_KEYS = {
-  customers: 'dealer-customers',
-  transactions: 'dealer-transactions',
-};
-
-export function loadFromStorage() {
-  let customers = [];
-  let transactions = [];
-  try {
-    customers = JSON.parse(localStorage.getItem(STORAGE_KEYS.customers) || '[]');
-    transactions = JSON.parse(localStorage.getItem(STORAGE_KEYS.transactions) || '[]');
-  } catch (error) {
-    console.warn('Could not read browser storage:', error);
-  }
-  return { customers, transactions };
-}
-
-export function saveToStorage(customers, transactions) {
-  localStorage.setItem(STORAGE_KEYS.customers, JSON.stringify(customers));
-  localStorage.setItem(STORAGE_KEYS.transactions, JSON.stringify(transactions));
-}
-
-export async function loadFromJson() {
+export async function loadFromSupabase() {
   try {
     const response = await fetch('/api/data');
-    if (!response.ok) throw new Error('Could not load JSON data');
+    if (!response.ok) throw new Error('Could not load Supabase data');
     const data = await response.json();
     if (Array.isArray(data.customers) && Array.isArray(data.transactions)) {
-      return { customers: data.customers, transactions: data.transactions, source: 'json' };
+      return { customers: data.customers, transactions: data.transactions, source: 'supabase' };
     }
   } catch (error) {
-    console.warn('Could not load server JSON:', error);
+    console.warn('Could not load Supabase data:', error);
   }
-  return { ...loadFromStorage(), source: 'local' };
+  throw new Error('Could not connect to Supabase');
 }
 
-export async function saveToJson(customers, transactions) {
+export async function saveToSupabase(customers, transactions) {
   const response = await fetch('/api/data', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customers, transactions }),
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(text || 'Could not save JSON data');
+  if (!response.ok) throw new Error(text || 'Could not save Supabase data');
   return text ? JSON.parse(text) : { saved: true };
 }
 

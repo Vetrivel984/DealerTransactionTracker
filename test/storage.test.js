@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadFromJson, saveToJson } from '../js/storage.js';
+import { loadFromSupabase, saveToSupabase } from '../js/storage.js';
 
-test('loads customer and transaction data from the JSON API', async () => {
+test('loads customer and transaction data from Supabase through the API', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     assert.equal(url, '/api/data');
@@ -13,17 +13,17 @@ test('loads customer and transaction data from the JSON API', async () => {
   };
 
   try {
-    assert.deepEqual(await loadFromJson(), {
+    assert.deepEqual(await loadFromSupabase(), {
       customers: [{ id: 1 }],
       transactions: [{ id: 2 }],
-      source: 'json',
+      source: 'supabase',
     });
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test('saves customer and transaction data through the JSON API', async () => {
+test('saves customer and transaction data through the API', async () => {
   const originalFetch = globalThis.fetch;
   const payload = { customers: [{ id: 1 }], transactions: [{ id: 2 }] };
   let request;
@@ -33,7 +33,7 @@ test('saves customer and transaction data through the JSON API', async () => {
   };
 
   try {
-    assert.deepEqual(await saveToJson(payload.customers, payload.transactions), { saved: true });
+    assert.deepEqual(await saveToSupabase(payload.customers, payload.transactions), { saved: true });
     assert.equal(request.url, '/api/data');
     assert.equal(request.options.method, 'POST');
     assert.deepEqual(JSON.parse(request.options.body), payload);
