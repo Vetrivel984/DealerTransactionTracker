@@ -39,10 +39,15 @@ function supabaseHeaders(prefer) {
 
 async function supabaseRequest(pathname, options = {}) {
   if (!supabaseKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY is required');
-  const response = await fetch(`${supabaseUrl}/rest/v1/${pathname}`, {
-    ...options,
-    headers: { ...supabaseHeaders(options.prefer), ...options.headers },
-  });
+  let response;
+  try {
+    response = await fetch(`${supabaseUrl}/rest/v1/${pathname}`, {
+      ...options,
+      headers: { ...supabaseHeaders(options.prefer), ...options.headers },
+    });
+  } catch (error) {
+    throw new Error(`Could not reach Supabase at ${supabaseUrl}: ${error.message}`, { cause: error });
+  }
   const text = await response.text();
   if (!response.ok) throw new Error(text || `Supabase request failed (${response.status})`);
   return text ? JSON.parse(text) : null;

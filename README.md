@@ -29,6 +29,7 @@ A lightweight, responsive web app for tracking customer debit and credit transac
 2. Visit http://localhost:3000
 
 Keep the server running while using the app so saves update Supabase.
+If the app reports a Supabase request failure, check that `.env` contains the correct project URL and a valid server-side key, and that the database migration has been applied. The server returns Supabase and configuration errors in its response.
 
 ## Project structure
 - index.html
